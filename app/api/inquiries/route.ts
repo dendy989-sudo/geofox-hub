@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       ? (request.headers.get("x-vercel-forwarded-for") || "").split(",")[0].trim()
       : process.env.NODE_ENV === "development" ? "127.0.0.1" : "";
     if (!isIP(ip)) {
-      throw new RequestError(503, "REQUEST_UNVERIFIED", "Your request could not be verified. Please try again or email janna@geofoxapps.com.");
+      throw new RequestError(503, "REQUEST_UNVERIFIED", "Your request could not be verified. Please try again.");
     }
 
     const result = await createTicket({

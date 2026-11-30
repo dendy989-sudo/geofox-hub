@@ -38,13 +38,13 @@ export function ProjectInquiry() {
       });
       const body = await response.json().catch(() => null) as { data?: { reference?: string }; error?: string } | null;
       if (!response.ok || typeof body?.data?.reference !== "string" || !body.data.reference) {
-        throw new Error(body?.error || "Your inquiry could not be saved. Please try again or email janna@geofoxapps.com.");
+        throw new Error(body?.error || "Your inquiry could not be saved. Please try again.");
       }
       setReference(body.data.reference);
     } catch (reason) {
       setError(reason instanceof Error && reason.message !== "Failed to fetch"
         ? reason.message
-        : "We couldn't connect. Your details are still here—please try again, or email janna@geofoxapps.com.");
+        : "We couldn't connect. Your details are still here—please try again.");
     } finally {
       sending.current = false;
       setBusy(false);
@@ -59,7 +59,7 @@ export function ProjectInquiry() {
         <p>Your project inquiry has been received. Janna can review your details and follow up at the email address you provided.</p>
         <p>Keep this reference for your records:</p>
         <strong className="gf-inquiry-reference">{reference}</strong>
-        <p>Have something to add? Email <a href="mailto:janna@geofoxapps.com">janna@geofoxapps.com</a> with your reference.</p>
+        <p>Have something to add? Submit another inquiry and include your reference.</p>
         <button className="gf-button" type="button" onClick={() => setReference("")}>Send another inquiry</button>
       </section>
     );
@@ -67,7 +67,7 @@ export function ProjectInquiry() {
 
   return (
     <form className="gf-inquiry-form" onSubmit={submit} action="/api/inquiries" method="post" aria-label="Project inquiry" aria-busy={busy}>
-      <noscript><p>Please email <a href="mailto:janna@geofoxapps.com">janna@geofoxapps.com</a> to discuss your project. This form requires JavaScript.</p></noscript>
+      <noscript><p>Please enable JavaScript to submit a project inquiry.</p></noscript>
       <fieldset className="gf-inquiry-fields" disabled={busy}>
         <legend className="gf-sr-only">Tell us about your project</legend>
         <div className="gf-inquiry-row">
@@ -110,7 +110,7 @@ export function ProjectInquiry() {
         {error && <p className="gf-inquiry-error" role="alert">{error}</p>}
         <div className="gf-inquiry-footer">
           <button className="gf-button gf-inquiry-submit" type="submit">{busy ? "Sending your inquiry…" : "Send project inquiry"}</button>
-          <a href="mailto:janna@geofoxapps.com">Prefer to email?</a>
+          
         </div>
       </fieldset>
     </form>
