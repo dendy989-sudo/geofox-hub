@@ -16,7 +16,7 @@ export default async function SupportPage() {
   let available = false;
   let apps = [{ slug: "novanook", name: "NovaNook", color: "#a78bfa" }];
   try {
-    const result = await getHubService().from("hub_apps").select("slug,name,color").eq("active", true).order("name").limit(100).abortSignal(AbortSignal.timeout(5000));
+    const result = await getHubService().from("hub_apps").select("slug,name,color").eq("active", true).neq("slug", "geofox-services").order("name").limit(100).abortSignal(AbortSignal.timeout(5000));
     if (!result.error && result.data?.length) { available = true; apps = result.data; }
   } catch { /* Keep the contact route usable while the database is being connected. */ }
 
