@@ -1,5 +1,6 @@
 import { isIP } from "node:net";
 import { createTicket } from "@/lib/hub/data";
+import { sendInquiryEmails } from "@/lib/inquiries/email";
 import { inquiryServices, inquiryTimelines } from "@/lib/inquiries/options";
 import { apiError, json, readJson, RequestError, sameOrigin, textValue } from "@/lib/security/http";
 
@@ -47,27 +48,35 @@ export async function POST(request: Request) {
       throw new RequestError(503, "REQUEST_UNVERIFIED", "Your request could not be verified. Please try again.");
     }
 
+    const subject = `Project inquiry · ${service.label} · ${name}`;
+    const body = [
+      "PROJECT INQUIRY",
+      `Name: ${name}`,
+      `Email: ${email}`,
+      `Company or organization: ${company || "Not provided"}`,
+      `Project type: ${service.label}`,
+      `Budget: ${budget || "Not provided"}`,
+      `Ideal timing: ${timeline || "Not provided"}`,
+      "",
+      "PROJECT DETAILS",
+      details,
+    ].join("\n");
     const result = await createTicket({
       appSlug: "geofox-services",
       email,
-      subject: `Project inquiry · ${service.label} · ${name}`,
+      subject,
       category: "general",
       customerId: null,
-      body: [
-        "PROJECT INQUIRY",
-        `Name: ${name}`,
-        `Email: ${email}`,
-        `Company or organization: ${company || "Not provided"}`,
-        `Project type: ${service.label}`,
-        `Budget: ${budget || "Not provided"}`,
-        `Ideal timing: ${timeline || "Not provided"}`,
-        "",
-        "PROJECT DETAILS",
-        details,
-      ].join("\n"),
+      body,
     }, { ip });
 
-    return json({ reference: result.reference, createdAt: result.createdAt }, 201);
+    // The inquiry is already durably saved. A mail failure must not invite duplicate submissions.
+    try {
+      await sendInquiryEmails({ id: result.id, email, subject, details: body });
+    } catch {
+      console.warn("Geofox inquiry email delivery failed after persistence");
+    }
+    return json({ received: true }, 201);
   } catch (error) {
     return apiError(error);
   }

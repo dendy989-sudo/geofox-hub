@@ -6,13 +6,13 @@ import { inquiryServices, inquiryTimelines } from "@/lib/inquiries/options";
 export function ProjectInquiry() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [reference, setReference] = useState("");
+  const [received, setReceived] = useState(false);
   const sending = useRef(false);
   const receipt = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (reference) receipt.current?.focus();
-  }, [reference]);
+    if (received) receipt.current?.focus();
+  }, [received]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,11 +36,11 @@ export function ProjectInquiry() {
           website: fields.get("website"),
         }),
       });
-      const body = await response.json().catch(() => null) as { data?: { reference?: string }; error?: string } | null;
-      if (!response.ok || typeof body?.data?.reference !== "string" || !body.data.reference) {
+      const body = await response.json().catch(() => null) as { data?: { received?: boolean }; error?: string } | null;
+      if (!response.ok || body?.data?.received !== true) {
         throw new Error(body?.error || "Your inquiry could not be saved. Please try again.");
       }
-      setReference(body.data.reference);
+      setReceived(true);
     } catch (reason) {
       setError(reason instanceof Error && reason.message !== "Failed to fetch"
         ? reason.message
@@ -51,16 +51,13 @@ export function ProjectInquiry() {
     }
   }
 
-  if (reference) {
+  if (received) {
     return (
       <section className="gf-inquiry-success" ref={receipt} tabIndex={-1} aria-labelledby="inquiry-received-title">
         <span className="gf-inquiry-success-icon" aria-hidden="true">✓</span>
-        <h3 id="inquiry-received-title">Your idea is in good hands.</h3>
-        <p>Your project inquiry has been received. Janna can review your details and follow up at the email address you provided.</p>
-        <p>Keep this reference for your records:</p>
-        <strong className="gf-inquiry-reference">{reference}</strong>
-        <p>Have something to add? Submit another inquiry and include your reference.</p>
-        <button className="gf-button" type="button" onClick={() => setReference("")}>Send another inquiry</button>
+        <h3 id="inquiry-received-title">Thank you for reaching out!</h3>
+        <p>Your inquiry has been received. We look forward to connecting with you and will be in touch soon.</p>
+        <button className="gf-button" type="button" onClick={() => setReceived(false)}>Send another inquiry</button>
       </section>
     );
   }
