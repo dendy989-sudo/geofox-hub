@@ -12,14 +12,14 @@ for (const type of ['invite', 'recovery']) {
     const target = new URL(homeAuthReturnDestination(`${origin}/#${fragment(type)}`), origin);
     assert.equal(target.origin, origin);
     assert.equal(target.pathname, '/auth/callback');
-    assert.equal(target.searchParams.get('next'), '/admin/password');
+    assert.equal(target.searchParams.get('next'), '/account/password');
     assert.deepEqual([...target.searchParams.keys()], ['next']);
     assert.deepEqual(Object.fromEntries(new URLSearchParams(target.hash.slice(1))), { type, access_token: access, refresh_token: refresh });
   });
 }
 
-test('normal anchors and unrelated auth flows are not intercepted', () => {
-  for (const suffix of ['', '#apps', '#company', '#type=invite', '?code=test-only-code', '#access_token=example&refresh_token=example', `#${fragment('signup')}`, `#${fragment('magiclink')}`, '#type=INVITE&access_token=example&refresh_token=example']) {
+test('normal anchors and unrecognized auth flows are not intercepted', () => {
+  for (const suffix of ['', '#apps', '#company', '#type=invite', '#access_token=example&refresh_token=example', '#type=INVITE&access_token=example&refresh_token=example']) {
     assert.equal(homeAuthReturnDestination(`${origin}/${suffix}`), null);
   }
 });
@@ -37,7 +37,7 @@ test('untrusted redirects, provider tokens, and query parameters are never forwa
   const target = new URL(homeAuthReturnDestination(input), origin);
   assert.equal(target.origin, origin);
   assert.equal(target.pathname, '/auth/callback');
-  assert.equal(target.search, '?next=/admin/password');
+  assert.equal(target.search, '?next=/account/password');
   assert.equal(target.href.includes('outside.example'), false);
   assert.equal(target.href.includes('do-not-forward'), false);
 });
@@ -50,17 +50,42 @@ test('recognized malformed returns reach the callback without forwarding partial
     'type=invite&access_token=first&access_token=second&refresh_token=test-only-private',
     `type=recovery&access_token=${'a'.repeat(16385)}&refresh_token=test-only-private`,
     `type=invite&access_token=test-only-private&refresh_token=${'a'.repeat(4097)}`,
-  ]) assert.equal(homeAuthReturnDestination(`${origin}/#${value}`), '/auth/callback?next=/admin/password#error=invalid_link');
+  ]) assert.equal(homeAuthReturnDestination(`${origin}/#${value}`), '/auth/callback?next=/account/password#error=invalid_link');
 });
 
 test('provider error text and any included credentials are discarded', () => {
   const input = `${origin}/#${fragment('recovery')}&error=access_denied&error_description=private-account-information`;
-  assert.equal(homeAuthReturnDestination(input), '/auth/callback?next=/admin/password#error=invalid_link');
+  assert.equal(homeAuthReturnDestination(input), '/auth/callback?next=/account/password#error=invalid_link');
 });
 
-test('ambiguous types and errors without an invite/recovery type are not treated as staff invitations', () => {
+test('ambiguous types and errors without an email type are not treated as account links', () => {
   assert.equal(homeAuthReturnDestination(`${origin}/#${fragment('invite')}&type=recovery`), null);
   assert.equal(homeAuthReturnDestination(`${origin}/#error=access_denied&error_code=otp_expired`), null);
+});
+
+for (const type of ['signup', 'email', 'magiclink', 'email_change']) {
+  test(`${type} confirmation on the homepage goes to the shared Hub`, () => {
+    const target = new URL(homeAuthReturnDestination(`${origin}/#${fragment(type)}`), origin);
+    assert.equal(target.pathname, '/auth/callback');
+    assert.equal(target.searchParams.get('next'), '/hub');
+    assert.equal(new URLSearchParams(target.hash.slice(1)).get('type'), type);
+  });
+}
+
+test('a PKCE email return on the homepage is exchanged only at a fixed local endpoint', () => {
+  const target = new URL(homeAuthReturnDestination(`${origin}/?code=test-only-code&next=https://outside.example&provider_token=private`), origin);
+  assert.equal(target.pathname, '/auth/exchange');
+  assert.equal(target.searchParams.get('code'), 'test-only-code');
+  assert.equal(target.searchParams.get('next'), '/hub');
+  assert.deepEqual([...target.searchParams.keys()], ['code', 'next']);
+});
+
+test('a permitted PKCE password destination is retained and ambiguous codes are rejected', () => {
+  const target = new URL(homeAuthReturnDestination(`${origin}/?code=test-only-code&next=/account/password`), origin);
+  assert.equal(target.searchParams.get('next'), '/account/password');
+  for (const search of ['?code=', '?code=one&code=two', `?code=${'a'.repeat(2048)}`, '?code=test&error=expired']) {
+    assert.equal(homeAuthReturnDestination(`${origin}/${search}`), '/auth/callback#error=invalid_link');
+  }
 });
 
 test('credentials are removed from the current history entry before same-origin navigation', () => {

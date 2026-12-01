@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { AuthPanel } from "@/components/auth/auth-panel";
-import { staffReturnPath } from "@/lib/auth/return-path";
-import { getSupabaseConfig } from "@/lib/supabase/config";
+import { redirect } from "next/navigation";
+import { hubReturnPath } from "@/lib/auth/return-path";
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Staff sign-in", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Sign in to your Hub", robots: { index: false, follow: false } };
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const query = await searchParams;
-  return <AuthPanel configured={Boolean(getSupabaseConfig())} nextPath={staffReturnPath(query.next)} />;
+  redirect(`/login?${new URLSearchParams({ next: hubReturnPath(query.next) })}`);
 }

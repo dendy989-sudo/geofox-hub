@@ -1,10 +1,9 @@
-const callbackPath = "/auth/callback?next=/admin/password";
-const invalidLink = `${callbackPath}#error=invalid_link`;
+import { emailReturnPath } from "../../lib/auth/return-path.ts";
 
 /**
- * Hand off only Supabase invitation/recovery fragments that landed on the Site URL.
+ * Hand off Supabase email returns that landed on the Site URL.
  * Token verification remains the responsibility of the existing Auth callback.
- * The destination and next path are fixed; caller-supplied redirects are ignored.
+ * Destinations are closed local paths. Caller-supplied external redirects are ignored.
  */
 export function homeAuthReturnDestination(href: string): string | null {
   let url: URL;
@@ -13,8 +12,17 @@ export function homeAuthReturnDestination(href: string): string | null {
   if (!["https:", "http:"].includes(url.protocol) || url.pathname !== "/") return null;
 
   const fragment = new URLSearchParams(url.hash.slice(1));
+  const codes = url.searchParams.getAll("code");
+  const hasFragmentAuth = ["access_token", "refresh_token", "error", "error_code", "error_description"].some((key) => fragment.has(key));
+  if (codes.length && !hasFragmentAuth) {
+    if (codes.length !== 1 || !codes[0] || codes[0].length >= 2048 || url.searchParams.has("error")) return "/auth/callback#error=invalid_link";
+    return `/auth/exchange?${new URLSearchParams({ code: codes[0], next: emailReturnPath(url.searchParams.get("next")) })}`;
+  }
   const types = fragment.getAll("type");
-  if (types.length !== 1 || !["invite", "recovery"].includes(types[0])) return null;
+  if (types.length !== 1 || !["invite", "recovery", "signup", "email", "magiclink", "email_change"].includes(types[0])) return null;
+
+  const callbackPath = `/auth/callback?next=${emailReturnPath(null, types[0])}`;
+  const invalidLink = `${callbackPath}#error=invalid_link`;
 
   const hasAuthField = ["access_token", "refresh_token", "error", "error_code", "error_description"].some((key) => fragment.has(key));
   if (!hasAuthField) return null;

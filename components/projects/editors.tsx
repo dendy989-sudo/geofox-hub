@@ -1,0 +1,18 @@
+"use client";
+
+import { PROJECT_STATUSES, PROJECT_STATUS_LABELS, type ProjectClient, type ProjectSummary } from "@/lib/projects/types";
+import { ActionForm, Modal, projectRequest } from "./common";
+
+export function ClientEditor({ client, onClose, onSaved }: { client?: ProjectClient; onClose: () => void; onSaved: (id?: string) => void }) {
+  let savedId: string | undefined;
+  return <Modal title={client ? "Edit client" : "New client"} onClose={onClose}><ActionForm submitLabel={client ? "Save client" : "Create client"} onCancel={onClose} onDone={() => onSaved(savedId)} onSubmit={async form => {
+    const data = await projectRequest<ProjectClient>(client ? `clients/${client.id}` : "clients", client ? "PATCH" : "POST", { name: form.get("name"), company: form.get("company"), email: form.get("email"), internalNotes: form.get("internalNotes") }); savedId = data?.id;
+  }}><label>Contact name<input autoFocus name="name" required maxLength={100} defaultValue={client?.name} autoComplete="name" /></label><label>Company or organization<input name="company" maxLength={160} defaultValue={client?.company} autoComplete="organization" /></label><label>Email address<input name="email" type="email" required maxLength={254} defaultValue={client?.email} autoComplete="email" /></label><label>Private notes<textarea name="internalNotes" rows={4} maxLength={6000} defaultValue={client?.internalNotes} placeholder="Context, preferences, or reminders for your own reference." /></label><p className="project-field-help">Private notes are only visible to you. Client access is managed separately in Users & access.</p></ActionForm></Modal>;
+}
+
+export function ProjectEditor({ project, clients, clientId, onClose, onSaved }: { project?: ProjectSummary; clients: ProjectClient[]; clientId?: string; onClose: () => void; onSaved: (id?: string) => void }) {
+  let savedId: string | undefined;
+  return <Modal title={project ? "Project details" : "New project"} onClose={onClose}><ActionForm submitLabel={project ? "Save project" : "Create project"} onCancel={onClose} onDone={() => onSaved(savedId)} onSubmit={async form => {
+    const data = await projectRequest<ProjectSummary>(project ? `projects/${project.id}` : "projects", project ? "PATCH" : "POST", { ...(project ? { status: form.get("status") } : { clientId: form.get("clientId") }), title: form.get("title"), description: form.get("description"), dueDate: form.get("dueDate") || null }); savedId = data?.id;
+  }}>{!project ? <label>Client<select name="clientId" required defaultValue={clientId || ""}><option value="" disabled>Select a client</option>{clients.filter(item => item.status === "active").map(item => <option key={item.id} value={item.id}>{item.company ? `${item.name} · ${item.company}` : item.name}</option>)}</select></label> : null}<label>Project name<input autoFocus name="title" required minLength={3} maxLength={160} defaultValue={project?.title} placeholder="e.g. Website redesign" /></label><label>Project brief<textarea name="description" rows={5} maxLength={8000} defaultValue={project?.description} placeholder="What we’re making, key goals, and the next steps." /></label><p className="project-field-help">The project brief is shared with approved clients.</p><div className="project-form-row"><label>Target date<input name="dueDate" type="date" defaultValue={project?.dueDate || ""} /></label>{project ? <label>Status<select name="status" defaultValue={project.status}>{PROJECT_STATUSES.map(status => <option key={status} value={status}>{PROJECT_STATUS_LABELS[status]}</option>)}</select></label> : null}</div></ActionForm></Modal>;
+}

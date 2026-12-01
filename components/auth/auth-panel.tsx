@@ -77,7 +77,7 @@ export function AuthPanel({ configured, passwordUpdate = false, nextPath = "/adm
             <button type="submit" className="auth-primary" disabled={!configured || busy}>{busy ? "Please wait…" : factorId ? "Verify and continue" : passwordUpdate ? "Save password" : "Sign in securely"}</button>
           </form>
           {!passwordUpdate && !factorId && <button className="auth-text-button" type="button" onClick={resetPassword} disabled={!configured || busy}>Forgot your password?</button>}
-          <div className="auth-card-footer"><Link href="/support">Looking for customer support?</Link></div>
+          <div className="auth-card-footer"><Link href="/login">Client or project account? Open Geofox Hub sign-in.</Link><Link href="/signup">Create a Geofox account</Link><Link href="/support">Looking for customer support?</Link></div>
         </section>
       </div>
     </div>
