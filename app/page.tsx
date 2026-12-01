@@ -35,6 +35,7 @@ const clubScreens = [
   { label: "Fundraising", src: "/images/projects/goplay-fundraiser-mobile.webp", width: 351, height: 760, alt: "Mobile preview of a public Round Rock SC player fundraising page with sample player information", caption: "Public player fundraising page · Mobile preview with sample information", kind: "mobile" as const },
 ];
 const novaScreens = [
+  { label: "Website", src: "/images/projects/novanook-website.webp", width: 750, height: 515, alt: "NovaNook homepage with the Your books. An entire world. headline and illustrated library", caption: "NovaNook · Website design and development", kind: "desktop" as const },
   { label: "Library rooms", src: "/images/projects/novanook-library.webp", width: 1600, height: 1067, alt: "NovaNook Wizard’s Keep library with illustrated bookshelves, warm lighting, and a personal book collection", caption: "Actual NovaNook library view · Example book collection", kind: "desktop" as const },
   { label: "Book collection", src: "/images/projects/novanook-collection.webp", width: 1400, height: 758, alt: "NovaNook book collection arranged on wooden grid shelves", caption: "Actual NovaNook shelf view · Example book collection", kind: "desktop" as const },
 ];
