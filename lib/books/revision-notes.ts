@@ -65,7 +65,13 @@ export function revisionItems(body: string): string[] {
 }
 
 export function replaceRevisionSection(source: string, section: RevisionSection, body: string): string {
-  return source.slice(0, section.start) + body.trim() + source.slice(section.end);
+  const prefix = source.slice(0, section.start);
+  const suffix = source.slice(section.end);
+  const next = body.trim();
+  if (next && section.start === section.end) {
+    return prefix + (prefix && !prefix.endsWith("\n") ? "\n" : "") + next + (suffix.trim() ? "\n\n" : "") + suffix;
+  }
+  return prefix + next + suffix;
 }
 
 export function appendRevisionNote(source: string, title: string, body: string): string {
