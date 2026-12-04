@@ -60,6 +60,38 @@ const formatSchema = z.object({
 export const sectionKinds = ["prologue", "chapter", "epilogue"] as const;
 export type SectionKind = (typeof sectionKinds)[number];
 
+export const storyVisuals = ["auto", "earth", "forest", "garden", "castle", "hall", "road", "camp", "mountains", "waterfall", "islands", "crystal", "darkness", "moon", "relic", "battle"] as const;
+export const storyReviewStatuses = ["unreviewed", "works", "revise", "consider"] as const;
+const storySceneSchema = z.object({
+  id,
+  title,
+  summary: z.string().max(4000),
+  setting: z.string().max(180),
+  cast: z.string().max(300),
+  emotion: z.string().max(180),
+  role: z.string().max(180),
+  review: z.enum(storyReviewStatuses),
+  revision: z.string().max(4000),
+  visual: z.enum(storyVisuals),
+  imageId: id.nullable(),
+});
+const storyBoardSchema = z.object({
+  part: z.string().max(180),
+  headline: title,
+  synopsis: z.string().max(1800),
+  tone: z.string().max(180),
+  role: z.string().max(180),
+  movement: z.string().max(500),
+  pov: z.string().max(180),
+  visual: z.enum(storyVisuals),
+  imageId: id.nullable(),
+  review: z.enum(storyReviewStatuses),
+  source: z.enum(["outline", "draft", "author"]),
+  scenes: z.array(storySceneSchema).max(100),
+  whatWorks: z.string().max(8000),
+  whatChanges: z.string().max(8000),
+  ideas: z.string().max(8000),
+});
 const chapterSchema = z.object({
   kind: z.enum(sectionKinds).optional(),
   id,
@@ -67,6 +99,7 @@ const chapterSchema = z.object({
   summary,
   changes: z.string().max(32_000).optional(),
   reviewedChanges: z.array(z.string().max(64)).max(1200).optional(),
+  storyboard: storyBoardSchema.optional(),
   body: z.string().max(500_000),
   status: z.enum(chapterStatuses),
   date: z.string().max(180),
@@ -127,6 +160,10 @@ export type BookFormat = z.infer<typeof formatSchema>;
 export type InteriorDesign = z.infer<typeof interiorDesignSchema>;
 export type ChapterArt = z.infer<typeof chapterArtSchema>;
 export type Chapter = z.infer<typeof chapterSchema>;
+export type StoryBoard = z.infer<typeof storyBoardSchema>;
+export type StoryScene = z.infer<typeof storySceneSchema>;
+export type StoryVisual = (typeof storyVisuals)[number];
+export type StoryReviewStatus = (typeof storyReviewStatuses)[number];
 export type StoryEntry = z.infer<typeof entrySchema>;
 export type Note = z.infer<typeof noteSchema>;
 export type BoardImage = z.infer<typeof boardImageSchema>;
