@@ -147,6 +147,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
 }) {
   const [scope, setScope] = useState<"chapter" | "book">("chapter");
   const [display, setDisplay] = useState<"spread" | "single">("spread");
+  const [previewChapterId, setPreviewChapterId] = useState<string | undefined>();
   const [width, setWidth] = useState(290);
   const [cursor, setCursor] = useState({ key: "", index: 0 });
   const [layout, setLayout] = useState<PreviewLayout | null>(null);
@@ -208,7 +209,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
   const matchingLayout = layout?.bookId === bookId && layout.formatKey === formatKey ? layout : null;
   const ready = matchingLayout?.chapters === chapters;
   const pages = matchingLayout?.pages ?? [];
-  const chapter = chapters.find(({ id }) => id === activeChapterId) ?? chapters[0];
+  const chapter = chapters.find(({ id }) => id === (previewChapterId ?? activeChapterId)) ?? chapters[0];
   const chapterPages = pages.filter(({ chapterId }) => chapterId === chapter?.id);
   const shownPages = scope === "chapter" ? chapterPages : pages;
   const cursorKey = `${bookId}/${scope === "chapter" ? chapter?.id ?? "" : "all"}`;
@@ -257,6 +258,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
         <button type="button" aria-pressed={!spread} onClick={() => setDisplay("single")}>Single page</button>
       </div>
       </div>
+      {scope === "chapter" && chapter && <div className={styles.fields} style={{ padding: 0, gridTemplateColumns: "minmax(0, 1fr)" }}><label>Preview chapter<select value={chapter.id} onChange={event => setPreviewChapterId(event.target.value)}>{chapters.map((item, index) => <option key={item.id} value={item.id}>{sectionLabel(chapters, index)}{item.title && item.title !== sectionLabel(chapters, index) ? " · " + item.title : ""}</option>)}</select></label></div>}
       <details className={styles.settings}>
         <summary>
           <Icon name="settings" size={15} />
