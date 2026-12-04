@@ -169,7 +169,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
       if (!node) return;
       const width = Math.max(1, node.clientWidth);
       const top = node.getBoundingClientRect().top;
-      const height = Math.max(120, window.innerHeight - Math.max(0, top) - 24);
+      const height = Math.max(120, window.innerHeight - Math.max(0, top) - (focus ? 58 : 34));
       setDimensions(old => old.width === width && old.height === height ? old : { width, height });
     }
     const observer = new ResizeObserver(measure);
