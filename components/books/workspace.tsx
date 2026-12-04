@@ -102,7 +102,7 @@ function CreationDialog({ kind, allSeries, onClose, onCreate }: {
 export default function InkfoxWorkspace() {
   const data = useLibrary();
   const [bookId, setBookId] = useState<string | null>(null);
-  const [view, setView] = useState<BookView>("planner");
+  const [view, setCurrentView] = useState<BookView>("planner");
   const [chapterMode, setChapterMode] = useState<ChapterMode>("write");
   const [chapterId, setChapterId] = useState<string>();
   const [entryId, setEntryId] = useState<string>();
@@ -118,6 +118,11 @@ export default function InkfoxWorkspace() {
     : [];
   const chapter = book?.chapters.find(item => item.id === chapterId) ?? book?.chapters[0];
   const ready = data.status !== "loading" && data.status !== "load-error";
+
+  function setView(next: BookView) {
+    setCurrentView(next);
+    setPanel(current => current === "preview" ? null : current);
+  }
 
   function openBook(id: string) {
     if (id !== bookId) {
@@ -303,7 +308,7 @@ export default function InkfoxWorkspace() {
               {tools.map(tool => <button key={tool.id} className={styles.tool} type="button" aria-pressed={tool.id === panel} onClick={() => togglePanel(tool.id)}><Icon name={tool.icon} /><span>{tool.label}</span></button>)}
             </nav>
           </div>
-          <div className={styles.bookGrid} data-panel={Boolean(panel)}>
+          <div className={styles.bookGrid} data-panel={Boolean(panel && panel !== "preview")} data-preview={panel === "preview"}>
             <div className={styles.working}>
               {view === "manuscript"
                 ? <Manuscript book={book} chapter={chapter} series={series} mode={chapterMode} onMode={setChapterMode} onPlanner={() => setView("planner")} onAdd={addChapter} onChange={changeChapter} onSelect={id => openChapter(id, chapterMode)} onMove={moveChapter} onRemove={confirmRemoveChapter} />
