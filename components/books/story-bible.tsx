@@ -5,6 +5,7 @@ import {
   entryKinds,
   entryMeta,
   makeEntry,
+  sectionLabel,
   wordCount,
   type Book,
   type Chapter,
@@ -13,6 +14,7 @@ import {
   type StoryEntry,
 } from "@/lib/books/model";
 import { Icon, type IconName } from "./icons";
+import { ReadableText } from "./editorial-workspace";
 import styles from "./story-bible.module.css";
 
 type StoryView = EntryKind | "overview" | "series";
@@ -383,7 +385,7 @@ function DatedChapters({ book, onOpenChapter }: Pick<StoryBibleProps, "book" | "
 }
 
 function EntryEditor({
-  entry, chapters, targets, onChange, onDelete, onOpenEntry, focusTitle,
+  entry, chapters, targets, onChange, onDelete, onOpenEntry, onOpenChapter, focusTitle,
 }: {
   entry: StoryEntry;
   chapters: Chapter[];
@@ -391,9 +393,12 @@ function EntryEditor({
   onChange: (entry: StoryEntry) => void;
   onDelete: () => void;
   onOpenEntry?: (id: string) => void;
+  onOpenChapter?: (id: string) => void;
   focusTitle: boolean;
 }) {
   const addLinkId = useId();
+  const [editSummary, setEditSummary] = useState(!entry.summary.trim());
+  const [allFields, setAllFields] = useState(false);
   const detail = kindDetails[entry.kind];
   const known: EntryField[] = detail.fields;
   const extra = Object.keys(entry.fields)
@@ -404,6 +409,8 @@ function EntryEditor({
         : key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").replace(/^./, (char) => char.toUpperCase()),
       type: "textarea",
     }));
+  const appearances = new Set((entry.fields["Chapter appearances"] ?? "").split(",").map(value => value.trim().toLocaleLowerCase()));
+  const relatedChapters = chapters.filter((chapter, index) => appearances.has(chapter.title.toLocaleLowerCase()) || appearances.has(sectionLabel(chapters, index).toLocaleLowerCase()) || [entry.fields.chapterId, entry.fields.setupChapterId, entry.fields.payoffChapterId].includes(chapter.id));
   const linkedKeys = new Set(entry.links.map(linkKey));
   const linkOptions = targets.filter((target) => !linkedKeys.has(linkKey(target)));
 
@@ -466,10 +473,13 @@ function EntryEditor({
             onChange={(event) => onChange({ ...entry, title: event.target.value })}
           />
         </label>
-        <Field label="Summary" multiline>
-          <textarea rows={3} value={entry.summary} maxLength={32_000} onChange={(event) => onChange({ ...entry, summary: event.target.value })} />
-        </Field>
-        {[...known, ...extra].filter((field) => field.type !== "chapter" || chapters.length > 0 || entry.fields[field.key]).map((field) => (
+        <section className={styles.entryReader} aria-label="Story summary">
+          <div className={styles.entryReaderHead}><h4>Story notes</h4><button className={styles.inline} type="button" onClick={() => setEditSummary(!editSummary)}><Icon name={editSummary ? "check" : "pen"} /> {editSummary ? "Done" : "Edit notes"}</button></div>
+          {editSummary ? <textarea aria-label="Story summary" rows={Math.min(24, Math.max(6, Math.ceil(entry.summary.length / 100)))} value={entry.summary} maxLength={32_000} onChange={event => onChange({ ...entry, summary: event.target.value })} /> : <ReadableText value={entry.summary} empty="No story notes yet." />}
+        </section>
+        {relatedChapters.length > 0 && onOpenChapter && <section className={styles.entryReader} aria-label="Linked chapters"><div className={styles.entryReaderHead}><h4>Where this appears</h4><span>{relatedChapters.length} sections</span></div><div className={styles.chapterLinks}>{relatedChapters.map(chapter => <button key={chapter.id} type="button" className={styles.inline} onClick={() => onOpenChapter(chapter.id)}>{chapter.title || "Untitled chapter"}<Icon name="arrow" /></button>)}</div></section>}
+        <div className={styles.entryReaderHead + " " + styles.fieldWide}><h4>Reference details</h4><button type="button" className={styles.inline} aria-expanded={allFields} onClick={() => setAllFields(!allFields)}>{allFields ? "Hide empty fields" : "Show all fields"}<Icon name="down" /></button></div>
+        {[...known, ...extra].filter((field) => (allFields || Boolean(entry.fields[field.key]?.trim())) && (field.type !== "chapter" || chapters.length > 0 || entry.fields[field.key])).map((field) => (
           <Field key={field.key} label={field.label} multiline={field.type === "textarea"}>
             {fieldInput(field)}
           </Field>
@@ -526,7 +536,7 @@ function EntryEditor({
   );
 }
 
-function StoryRecords({ view, book, series, seriesBooks, entryId, onBookChange, onSeriesChange, onOpenEntry }: Omit<StoryBibleProps, "view"> & {
+function StoryRecords({ view, book, series, seriesBooks, entryId, onBookChange, onSeriesChange, onOpenEntry, onOpenChapter }: Omit<StoryBibleProps, "view"> & {
   view: EntryKind | "series";
 }) {
   const shared = view === "series";
@@ -539,11 +549,11 @@ function StoryRecords({ view, book, series, seriesBooks, entryId, onBookChange, 
   const category = shared ? sharedKind : view;
   const group = category === "all" ? allRecords : allRecords.filter((entry) => entry.kind === category);
   const records = category === "timeline" ? group.sort(compareDates) : group;
-  const entry = records.find((record) => record.id === picked) ?? records[0];
   const searchTerm = search.trim().toLocaleLowerCase();
   const visibleRecords = records.filter((record) => (
     !searchTerm || [record.title, record.summary, ...Object.values(record.fields)].some((value) => value.toLocaleLowerCase().includes(searchTerm))
   ));
+  const entry = visibleRecords.find(record => record.id === picked) ?? visibleRecords[0];
   const linkBooks = [book, ...seriesBooks.filter((volume) => volume.id !== book.id)];
   const targets: LinkTarget[] = [
     ...linkBooks.flatMap((volume) => volume.entries.map((record) => ({
@@ -673,6 +683,7 @@ function StoryRecords({ view, book, series, seriesBooks, entryId, onBookChange, 
             onChange={(updated) => saveRecords(allRecords.map((record) => record.id === updated.id ? updated : record))}
             onDelete={() => deleteEntry(entry.id)}
             onOpenEntry={openLinkedEntry}
+            onOpenChapter={onOpenChapter}
           />
         ) : (
           <div className={styles.empty} data-kind={selectedKind}>
