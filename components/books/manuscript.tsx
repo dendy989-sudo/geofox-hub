@@ -71,6 +71,12 @@ export function Manuscript({ book, chapter, series, onAdd, onChange, onSelect, o
       </div>
       <footer className={styles.documentFooter}><span>{chapterWords.toLocaleString()} chapter words</span><span>{totalWords.toLocaleString()} manuscript words</span></footer>
     </section>
+    <details className={styles.details} key={`changes-${chapter.id}`}>
+      <summary><Icon name="note" /><span>Changes &amp; revision notes{chapter.changes?.trim() ? " · Notes added" : ""}</span><Icon name="down" /></summary>
+      <div className={styles.detailFields}>
+        <label className={styles.wide}>Chapter changes<textarea aria-label="Chapter changes and revision notes" maxLength={32_000} rows={12} value={chapter.changes ?? ""} placeholder="Record proposed changes, continuity questions, and revision tasks here. This does not change your manuscript." onChange={event => onChange({ ...chapter, changes: event.target.value })} /></label>
+      </div>
+    </details>
     <details className={styles.details} key={chapter.id}>
       <summary><Icon name="note" /><span>Chapter summary &amp; scene details</span><Icon name="down" /></summary>
       <div className={styles.detailFields}>
