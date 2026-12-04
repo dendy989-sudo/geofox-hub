@@ -290,6 +290,17 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
       <div className={styles.statistics} aria-live="polite">
         {chapters.length > 0 && (ready ? <><strong>{pluralPages(pages.length)} in book</strong>{chapter && <span>{pluralPages(chapterPages.length)} in chapter</span>}</> : <span>Measuring page layout…</span>)}
       </div>
+      {page && (
+        <div className={styles.pagination} aria-label="Preview pages">
+          <button type="button" aria-label={spread ? "Previous spread" : "Previous page"} disabled={pageWindow.previous < 0} onClick={() => setCursor({ key: cursorKey, index: pageWindow.previous })}>
+            <Icon name="chevron" size={16} className={styles.previous} />
+          </button>
+          <span aria-live="polite">{pageLabel} <span className={styles.pageCount}>· {pluralPages(shownPages.length)} in {scope === "chapter" ? "chapter" : "book"}</span></span>
+          <button type="button" aria-label={spread ? "Next spread" : "Next page"} disabled={pageWindow.next < 0} onClick={() => setCursor({ key: cursorKey, index: pageWindow.next })}>
+            <Icon name="chevron" size={16} className={styles.next} />
+          </button>
+        </div>
+      )}
       <div className={styles.stage} data-display={display} ref={stage} aria-busy={chapters.length > 0 && !ready} style={page ? { height: pageHeight * scale } : undefined}>
         {page ? (
           <div className={styles.spread} data-display={display}>
@@ -302,17 +313,6 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
           </div>
         )}
       </div>
-      {page && (
-        <div className={styles.pagination} aria-label="Preview pages">
-          <button type="button" aria-label={spread ? "Previous spread" : "Previous page"} disabled={pageWindow.previous < 0} onClick={() => setCursor({ key: cursorKey, index: pageWindow.previous })}>
-            <Icon name="chevron" size={16} className={styles.previous} />
-          </button>
-          <span aria-live="polite">{pageLabel} <span className={styles.pageCount}>· {pluralPages(shownPages.length)} in {scope === "chapter" ? "chapter" : "book"}</span></span>
-          <button type="button" aria-label={spread ? "Next spread" : "Next page"} disabled={pageWindow.next < 0} onClick={() => setCursor({ key: cursorKey, index: pageWindow.next })}>
-            <Icon name="chevron" size={16} className={styles.next} />
-          </button>
-        </div>
-      )}
       {chapters.length > 0 && <p className={styles.caption}>Estimated interior layout. Facing pages follow the book’s page numbering, so a chapter preview may include its neighboring page. Outline-only sections and final print front/back matter can affect the page count.</p>}
       <div className={`${styles.pageBody} ${styles.probe}`} aria-hidden="true" ref={probe} />
     </section>
