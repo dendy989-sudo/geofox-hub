@@ -36,6 +36,7 @@ const chapterSchema = z.object({
   id,
   title,
   summary,
+  changes: z.string().max(32_000).optional(),
   body: z.string().max(500_000),
   status: z.enum(chapterStatuses),
   date: z.string().max(180),
