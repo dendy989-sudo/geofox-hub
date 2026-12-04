@@ -631,3 +631,20 @@
     flex-wrap: wrap;
   }
 }
+
+/* Read-first story reference layout. */
+.bible { --story-surface: #fff; --story-line: #e1e6df; --story-accent: #28634e; --story-accent-soft: #edf4ef; }
+.recordList { max-height: min(73vh, 790px); gap: 6px; }
+.recordList .recordButton { min-height: 57px; padding: 10px; border-radius: 8px; }
+.recordText strong { overflow: visible; white-space: normal; line-height: 1.35; }
+.entryReader { grid-column: 1 / -1; display: grid; min-width: 0; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--story-line); }
+.entryReaderHead { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.entryReaderHead h4 { color: var(--story-text); font-size: .84rem; font-weight: 700; margin: 0; }
+.entryReaderHead > span { color: var(--story-muted); font-size: .75rem; }
+.entryReader textarea { line-height: 1.65; font-size: .85rem; }
+.chapterLinks { display: flex; flex-wrap: wrap; gap: 6px; }
+.chapterLinks button { border: 1px solid var(--story-line); padding: 5px 8px; background: #f8faf8; border-radius: 6px; }
+.chapterLinks button:hover { border-color: #a6c2ae; }
+.bible .metrics div { border: 1px solid var(--story-line); background: #fff; }
+.bible .paper { border-radius: 11px; }
+@container (max-width: 620px) { .records { grid-template-columns: 1fr; } .recordList { max-height: 280px; } }

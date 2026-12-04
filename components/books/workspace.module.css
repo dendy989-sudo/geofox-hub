@@ -227,3 +227,65 @@
 @media (max-width: 360px) {
   .saveStatus { font-size: 0; gap: 0; }
 }
+
+/* Editorial workspace — the document stays separate from planning and revision. */
+.app { background: #f4f6f3; --ink-surface: #fff; --ink-line: #e1e6df; --ink-accent: #28634e; --ink-accent-soft: #edf4ef; }
+.top { background: #fff; height: 64px; }
+.shell { min-height: calc(100dvh - 64px); grid-template-columns: 223px minmax(0, 1fr); }
+.sidebar { background: #fff; padding: 20px 12px; }
+.sidebarNav { gap: 3px; }
+.navButton { min-height: 36px; border-radius: 7px; font-size: 12.5px; font-weight: 570; }
+.navButton[aria-current] { background: #eaf2ec; border-color: #e2ebe3; color: #23533e; font-weight: 700; }
+.navButton:hover { background: #f3f6f3; }
+.navHeading { margin-top: 20px; font-size: 10px; letter-spacing: 1px; color: #7a877c; }
+.sidebarBook { background: #f6f8f5; border: 1px solid #e5eae4; border-radius: 9px; padding: 10px; margin: 13px 0 3px; }
+.bookTop { background: white; padding: 11px 24px; }
+.working { padding: clamp(18px, 2.4vw, 34px); }
+.chapterWorkspace { display: grid; gap: 20px; max-width: 1060px; margin: 0 auto; min-width: 0; }
+.chapterHeader { min-width: 0; background: white; border: 1px solid var(--ink-line); border-radius: 13px; overflow: visible; }
+.chapterNav { padding: 12px 18px; border-bottom: 1px solid var(--ink-line); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.chapterNav .secondary { min-height: 32px; padding: 6px 9px; }
+.chapterPicker { display: flex; min-width: 0; align-items: center; gap: 5px; }
+.chapterPicker select { background: #fff; border: 1px solid var(--ink-line); color: var(--ink-text); border-radius: 7px; min-height: 34px; padding: 4px 8px; font-size: 12px; max-width: min(260px,45vw); min-width: 0; }
+.organizeMenu { position: relative; }
+.organizeMenu summary { display: flex; align-items: center; gap: 5px; cursor: pointer; font-size: 12px; font-weight: 650; color: var(--ink-muted); list-style: none; padding: 7px 4px; }
+.organizeMenu summary::-webkit-details-marker { display: none; }
+.organizeMenu svg { width: 14px; height: 14px; }
+.organizeMenu > div { position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; display: grid; gap: 4px; min-width: 160px; padding: 7px; border: 1px solid var(--ink-line); border-radius: 9px; box-shadow: 0 10px 28px #193b3020; background: white; }
+.organizeMenu button { display: flex; align-items: center; gap: 6px; color: var(--ink-text); padding: 7px; border: 0; background: transparent; border-radius: 6px; text-align: left; font: inherit; font-size: 12px; }
+.organizeMenu button:hover { background: #f0f4ef; }.organizeMenu button:disabled { opacity: .35; }
+.organizeMenu button:last-child { color: #99524b; }
+.organizeMenu select { padding: 7px; }
+.chapterIdentity { display: flex; justify-content: space-between; align-items: end; gap: 16px; padding: 22px 22px 12px; }
+.chapterIdentity > div { flex: 1; min-width: 0; }
+.chapterKicker { color: var(--ink-muted); text-transform: uppercase; font-size: 10px; font-weight: 750; letter-spacing: 1.4px; margin-bottom: 8px; }
+.chapterIdentity .chapterTitle { margin: 0; font-size: clamp(27px,3.2vw,39px); line-height: 1.2; }
+.statusField { display: grid; gap: 6px; color: var(--ink-muted); font-size: 10px; font-weight: 650; }
+.statusField select { padding: 7px 9px; min-height: 33px; background: #f4f7f3; border-color: #dfe7de; color: var(--ink-text); }
+.chapterMeta { padding: 0 22px 17px; display: flex; gap: 9px 18px; flex-wrap: wrap; }
+.chapterMeta span { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-muted); font-size: 11px; overflow-wrap: anywhere; }
+.chapterMeta svg { width: 15px; height: 15px; flex-shrink: 0; color: #648470; }
+.chapterTabs { display: flex; align-items: center; overflow-x: auto; padding: 0 16px; border-top: 1px solid #edf0ec; gap: 8px; }
+.chapterTabs button { position: relative; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; border: 0; background: transparent; color: var(--ink-muted); padding: 13px 10px; border-bottom: 2px solid transparent; font-weight: 650; font-size: 12px; }
+.chapterTabs button[aria-current] { border-bottom-color: var(--ink-accent); color: var(--ink-accent); }
+.chapterTabs button:hover { color: var(--ink-accent); background: #f9fbf9; }
+.chapterTabs svg { width: 16px; height: 16px; }
+.chapterTabs small { background: #edf2ed; color: #55685a; border-radius: 5px; font-size: 10px; padding: 2px 5px; font-variant-numeric: tabular-nums; }
+.chapterTabs i { width: 6px; height: 6px; border-radius: 50%; background: #b48043; }
+.chapterWorkspace .manuscript { width: min(100%, 900px); border-radius: 12px; background: white; }
+.chapterWorkspace .paper { padding: clamp(22px,4vw,50px) clamp(20px,5vw,66px); }
+.chapterWorkspace .chapterBody { min-height: 58vh; color: #293c31; line-height: 1.88; font-size: 17px; }
+.chapterPlan { display: grid; gap: 14px; }
+.planCard { background: #fff; border: 1px solid var(--ink-line); border-radius: 11px; overflow: hidden; }
+.planHead { padding: 17px 20px; border-bottom: 1px solid var(--ink-line); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.planHead h2 { font: 600 21px/1.2 var(--ink-font-serif); margin: 0 0 5px; }
+.planHead p { color: var(--ink-muted); font-size: 12px; margin: 0; line-height: 1.5; }
+.planBody { padding: 19px 20px; }
+.planText { width: 100%; min-height: 160px; resize: vertical; font: inherit; font-size: 13px; line-height: 1.7; color: var(--ink-text); border: 1px solid var(--ink-line); border-radius: 8px; background: white; padding: 12px; }
+.planCard .detailFields { padding: 18px 20px; gap: 14px; }
+.planCard .detailFields :is(input:not([type=checkbox]),textarea,select) { background: white; border-radius: 7px; }
+.planCard .cast { padding: 10px; }
+@media (max-width:1190px) { .shell { grid-template-columns: 198px minmax(0,1fr); } .working { padding: 19px; } }
+@media (max-width:950px) { .shell { grid-template-columns: 175px minmax(0,1fr); } .chapterNav { padding: 10px 12px; } }
+@media (max-width:760px) { .top { height: 57px; } .shell { grid-template-columns: minmax(0,1fr); min-height: calc(100dvh - 57px); } .working { padding: 12px; } .chapterIdentity { padding: 17px 14px 10px; } .chapterMeta { padding-inline: 14px; } .chapterTabs { padding-inline: 5px; gap: 0; } .chapterTabs button { padding-inline: 7px; } .chapterHeader { border-radius: 10px; } .planCard .detailFields { padding: 13px; } }
+@media (max-width:460px) { .chapterPicker select { max-width: 150px; } .chapterNav .secondary { font-size: 11px; } .chapterMeta { gap: 7px 12px; } .chapterTabs button { font-size: 11px; } .chapterTabs svg { width: 13px; } .chapterIdentity .chapterTitle { font-size: 26px; } }

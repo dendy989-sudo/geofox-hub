@@ -9,12 +9,13 @@ import { BookPreview } from "./book-preview";
 import { Icon, type IconName } from "./icons";
 import { InkfoxMark } from "./inkfox-mark";
 import { Manuscript } from "./manuscript";
+import { ChapterPlanner, BookNotebook, type ChapterMode } from "./editorial-workspace";
 import { StoryBible } from "./story-bible";
 import { useLibrary } from "./use-library";
 import { WritingTools } from "./writing-tools";
 import styles from "./workspace.module.css";
 
-type BookView = "manuscript" | "overview" | "series" | EntryKind;
+type BookView = "manuscript" | "planner" | "decisions" | "notebook" | "overview" | "series" | EntryKind;
 type Panel = "notes" | "vision" | "preview" | "assistant";
 type CreateKind = "book" | "series";
 
@@ -101,7 +102,8 @@ function CreationDialog({ kind, allSeries, onClose, onCreate }: {
 export default function InkfoxWorkspace() {
   const data = useLibrary();
   const [bookId, setBookId] = useState<string | null>(null);
-  const [view, setView] = useState<BookView>("manuscript");
+  const [view, setView] = useState<BookView>("planner");
+  const [chapterMode, setChapterMode] = useState<ChapterMode>("write");
   const [chapterId, setChapterId] = useState<string>();
   const [entryId, setEntryId] = useState<string>();
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -124,7 +126,7 @@ export default function InkfoxWorkspace() {
       setPanel(null);
     }
     setBookId(id);
-    setView("manuscript");
+    setView("planner");
     setMobileNav(false);
   }
 
@@ -163,8 +165,9 @@ export default function InkfoxWorkspace() {
     setView("overview");
   }
 
-  function openChapter(id: string) {
+  function openChapter(id: string, mode: ChapterMode = "plan") {
     setChapterId(id);
+    setChapterMode(mode);
     setView("manuscript");
     setMobileNav(false);
   }
@@ -173,7 +176,7 @@ export default function InkfoxWorkspace() {
     if (!book) return;
     const added = makeChapter(book.chapters.filter(item => sectionKind(item) === "chapter").length + 1, kind);
     updateBook({ ...book, chapters: orderSections([...book.chapters, added]) });
-    openChapter(added.id);
+    openChapter(added.id, "write");
   }
 
   function changeChapter(next: Chapter) {
@@ -262,7 +265,11 @@ export default function InkfoxWorkspace() {
             <div className={styles.sidebarBook}><Cover book={book} /><div><strong>{book.title || "Untitled book"}</strong><span>{series?.title || "Standalone book"}</span></div></div>
             <p className={styles.navHeading}>WRITE</p>
             <NavButton icon="grid" active={view === "overview"} onClick={() => { setView("overview"); setMobileNav(false); }}>Book overview</NavButton>
-            <NavButton icon="pen" active={view === "manuscript"} onClick={() => { setView("manuscript"); setMobileNav(false); }}>Manuscript</NavButton>
+            <NavButton icon="route" active={view === "planner"} onClick={() => { setView("planner"); setMobileNav(false); }}>Chapter planner</NavButton>
+            <NavButton icon="pen" active={view === "manuscript"} onClick={() => { setView("manuscript"); setChapterMode("write"); setMobileNav(false); }}>Manuscript</NavButton>
+            <p className={styles.navHeading}>REVIEW &amp; ORGANIZE</p>
+            <NavButton icon="eye" active={view === "decisions"} onClick={() => { setView("decisions"); setMobileNav(false); }}>Open decisions</NavButton>
+            <NavButton icon="note" active={view === "notebook"} onClick={() => { setView("notebook"); setMobileNav(false); }}>Book notebook</NavButton>
             <p className={styles.navHeading}>STORY BIBLE</p>
             {entryKinds.map(kind => <NavButton icon={entryMeta[kind].icon as IconName} color={entryMeta[kind].color} key={kind} active={view === kind}
               onClick={() => { setView(kind); setEntryId(undefined); setMobileNav(false); }}>{entryMeta[kind].title}</NavButton>)}
@@ -299,9 +306,11 @@ export default function InkfoxWorkspace() {
           <div className={styles.bookGrid} data-panel={Boolean(panel)}>
             <div className={styles.working}>
               {view === "manuscript"
-                ? <Manuscript book={book} chapter={chapter} series={series} onAdd={addChapter} onChange={changeChapter} onSelect={openChapter} onMove={moveChapter} onRemove={confirmRemoveChapter} />
+                ? <Manuscript book={book} chapter={chapter} series={series} mode={chapterMode} onMode={setChapterMode} onPlanner={() => setView("planner")} onAdd={addChapter} onChange={changeChapter} onSelect={id => openChapter(id, chapterMode)} onMove={moveChapter} onRemove={confirmRemoveChapter} />
+                : view === "planner" || view === "decisions" ? <ChapterPlanner key={book.id + "/" + view} book={book} onOpen={openChapter} onAdd={() => addChapter("chapter")} initialFilter={view === "decisions" ? "decisions" : "all"} />
+                : view === "notebook" ? <BookNotebook key={book.id} book={book} onChange={updateBook} />
                 : <StoryBible key={book.id} view={view} book={book} series={series} seriesBooks={seriesBooks} availableSeries={data.library.series}
-                    entryId={entryId} onOpenEntry={openLinkedEntry} onOpenChapter={openChapter} onBookChange={updateBook} onSeriesChange={updateSeries} onOpenBook={openBook} />}
+                    entryId={entryId} onOpenEntry={openLinkedEntry} onOpenChapter={id => openChapter(id, "plan")} onBookChange={updateBook} onSeriesChange={updateSeries} onOpenBook={openBook} />}
             </div>
             <aside className={styles.panel} aria-label={tools.find(tool => tool.id === panel)?.label ?? "Writing tools"} hidden={!panel}>
               {panel && <header className={styles.panelHeader}>
