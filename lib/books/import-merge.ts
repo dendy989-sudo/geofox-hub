@@ -1,5 +1,5 @@
 import type { ImportAnalysis, ImportEntry, ImportSource } from "./import-model.ts";
-import { makeChapter, makeEntry, type Book, type Chapter, type Series, type StoryEntry } from "./model.ts";
+import { makeChapter, makeEntry, orderSections, sectionKind, type Book, type Chapter, type Series, type StoryEntry } from "./model.ts";
 
 type ChapterAnalysis = ImportAnalysis["chapter"];
 export type ImportChapterAction = "add" | "skip" | "replace";
@@ -454,7 +454,7 @@ function chapterPlan(book: Book, preview: ImportPreview, actions: NonNullable<Im
       }
       if (chapters.length >= chapterLimit) throw new Error("This book has reached its chapter limit. Skip some imported chapters and try again.");
       position = chapters.length;
-      chapters.push({ ...makeChapter(position + 1), id: candidate.newChapterId, title: candidate.title, body: candidate.body });
+      chapters.push({ ...makeChapter(position + 1, sectionKind({ title: candidate.title })), id: candidate.newChapterId, title: candidate.title, body: candidate.body });
     }
     linked.set(candidate.id, chapters[position]);
     planned.push({ position, candidate });
@@ -503,5 +503,5 @@ export function applyImportPreview(book: Book, series: Series | null, preview: I
   for (const { position, candidate } of planned) {
     chapters[position] = fillChapter(chapters[position], candidate, records, proposedAliases);
   }
-  return { ...book, chapters, entries };
+  return { ...book, chapters: orderSections(chapters), entries };
 }

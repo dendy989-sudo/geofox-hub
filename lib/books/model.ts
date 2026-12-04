@@ -28,7 +28,11 @@ const formatSchema = z.object({
   size: z.number().min(8).max(20),
   leading: z.number().min(1).max(2.25),
 });
+export const sectionKinds = ["prologue", "chapter", "epilogue"] as const;
+export type SectionKind = (typeof sectionKinds)[number];
+
 const chapterSchema = z.object({
+  kind: z.enum(sectionKinds).optional(),
   id,
   title,
   summary,
@@ -109,9 +113,26 @@ export function makeSeries(name: string): Series {
   return { id: crypto.randomUUID(), title: name, summary: "", entries: [], updatedAt: new Date().toISOString() };
 }
 
-export function makeChapter(position: number): Chapter {
+export function sectionKind(section: Pick<Chapter, "kind" | "title">): SectionKind {
+  if (section.kind) return section.kind;
+  const heading = /^(prologue|epilogue)(?=$|\s*[:.\-–—])/i.exec(section.title.trim());
+  return heading ? heading[1].toLowerCase() as SectionKind : "chapter";
+}
+
+export function orderSections(chapters: Chapter[]) {
+  return [...chapters].sort((a, b) => sectionKinds.indexOf(sectionKind(a)) - sectionKinds.indexOf(sectionKind(b)));
+}
+
+export function sectionLabel(chapters: Chapter[], position: number) {
+  const kind = sectionKind(chapters[position]);
+  if (kind === "prologue") return "Prologue";
+  if (kind === "epilogue") return "Epilogue";
+  return `Chapter ${chapters.slice(0, position + 1).filter(item => sectionKind(item) === "chapter").length}`;
+}
+
+export function makeChapter(position: number, kind: SectionKind = "chapter"): Chapter {
   return {
-    id: crypto.randomUUID(), title: `Chapter ${position}`, summary: "", body: "", status: "draft",
+    id: crypto.randomUUID(), kind, title: kind === "chapter" ? `Chapter ${position}` : kind === "prologue" ? "Prologue" : "Epilogue", summary: "", body: "", status: "draft",
     date: "", time: "", weather: "", povId: null, locationId: null, characterIds: [],
   };
 }

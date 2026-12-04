@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
-  covers, entryKinds, entryMeta, makeBook, makeChapter, makeSeries, wordCount,
+  covers, entryKinds, entryMeta, makeBook, makeChapter, makeSeries, orderSections, sectionKind, wordCount, type SectionKind,
   type Book, type Chapter, type EntryKind, type Series,
 } from "@/lib/books/model";
 import { BookPreview } from "./book-preview";
@@ -169,10 +169,10 @@ export default function InkfoxWorkspace() {
     setMobileNav(false);
   }
 
-  function addChapter() {
+  function addChapter(kind: SectionKind) {
     if (!book) return;
-    const added = makeChapter(book.chapters.length + 1);
-    updateBook({ ...book, chapters: [...book.chapters, added] });
+    const added = makeChapter(book.chapters.filter(item => sectionKind(item) === "chapter").length + 1, kind);
+    updateBook({ ...book, chapters: orderSections([...book.chapters, added]) });
     openChapter(added.id);
   }
 
@@ -185,7 +185,7 @@ export default function InkfoxWorkspace() {
     const chapters = [...book.chapters];
     const current = chapters.findIndex(item => item.id === chapter.id);
     const target = current + delta;
-    if (target < 0 || target >= chapters.length) return;
+    if (target < 0 || target >= chapters.length || sectionKind(chapters[target]) !== sectionKind(chapter)) return;
     chapters.splice(current, 1);
     chapters.splice(target, 0, chapter);
     updateBook({ ...book, chapters });

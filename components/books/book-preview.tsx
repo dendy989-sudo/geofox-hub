@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/admin/icons";
 import type { Book, BookFormat, Chapter } from "@/lib/books/model";
+import { sectionLabel } from "@/lib/books/model";
 import styles from "./book-preview.module.css";
 
 const trims = {
@@ -62,7 +63,7 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
   let pageNumber = 0;
 
   for (const [index, chapter] of chapters.entries()) {
-    const title = chapter.title.trim() || `Chapter ${index + 1}`;
+    const title = chapter.title.trim() || sectionLabel(chapters, index);
     let page: PreviewPage = { chapterId: chapter.id, title, text: [], number: ++pageNumber };
     const heading = document.createElement("h3");
     heading.className = styles.chapterHeading;

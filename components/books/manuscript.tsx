@@ -1,5 +1,5 @@
-import type { Book, Chapter, Series } from "@/lib/books/model";
-import { chapterStatuses, wordCount } from "@/lib/books/model";
+import type { Book, Chapter, Series, SectionKind } from "@/lib/books/model";
+import { chapterStatuses, sectionKind, sectionLabel, wordCount } from "@/lib/books/model";
 import { Icon } from "./icons";
 import styles from "./workspace.module.css";
 
@@ -7,7 +7,7 @@ type Props = {
   book: Book;
   chapter?: Chapter;
   series: Series | null;
-  onAdd: () => void;
+  onAdd: (kind: SectionKind) => void;
   onChange: (chapter: Chapter) => void;
   onSelect: (id: string) => void;
   onMove: (delta: number) => void;
@@ -15,12 +15,19 @@ type Props = {
 };
 
 export function Manuscript({ book, chapter, series, onAdd, onChange, onSelect, onMove, onRemove }: Props) {
+  const addSection = <select aria-label="Add manuscript section" value="" className={styles.statusSelect}
+    onChange={event => { if (event.target.value) onAdd(event.target.value as SectionKind); }}>
+    <option value="" disabled>Add section</option>
+    <option value="chapter">Chapter</option>
+    <option value="prologue">Prologue</option>
+    <option value="epilogue">Epilogue</option>
+  </select>;
   if (!chapter) {
     return <section className={styles.blank}>
       <span className={styles.blankIcon}><Icon name="pen" /></span>
       <h1>Manuscript</h1>
-      <p>Start with a chapter. Add a summary and scene details as your draft takes shape.</p>
-      <button className={styles.primary} type="button" onClick={onAdd}><Icon name="plus" /> Add chapter</button>
+      <p>Add a chapter, prologue, or epilogue to start your manuscript.</p>
+      {addSection}
     </section>;
   }
 
@@ -38,19 +45,19 @@ export function Manuscript({ book, chapter, series, onAdd, onChange, onSelect, o
           <Icon name="file" />
           <label className={styles.visuallyHidden} htmlFor="active-chapter">Open chapter</label>
           <select id="active-chapter" value={chapter.id} onChange={event => onSelect(event.target.value)}>
-            {book.chapters.map((item, index) => <option key={item.id} value={item.id}>{index + 1}. {item.title || "Untitled chapter"}</option>)}
+            {book.chapters.map((item, index) => <option key={item.id} value={item.id}>{sectionLabel(book.chapters, index)}{item.title && item.title !== sectionLabel(book.chapters, index) ? ` · ${item.title}` : ""}</option>)}
           </select>
         </div>
         <div className={styles.documentActions}>
-          <button className={styles.iconButton} aria-label="Move chapter earlier" title="Move chapter earlier" disabled={position <= 0} type="button" onClick={() => onMove(-1)}><Icon name="up" /></button>
-          <button className={styles.iconButton} aria-label="Move chapter later" title="Move chapter later" disabled={position >= book.chapters.length - 1} type="button" onClick={() => onMove(1)}><Icon name="down" /></button>
+          <button className={styles.iconButton} aria-label="Move chapter earlier" title="Move chapter earlier" disabled={position <= 0 || sectionKind(book.chapters[position - 1]) !== sectionKind(chapter)} type="button" onClick={() => onMove(-1)}><Icon name="up" /></button>
+          <button className={styles.iconButton} aria-label="Move chapter later" title="Move chapter later" disabled={position >= book.chapters.length - 1 || sectionKind(book.chapters[position + 1]) !== sectionKind(chapter)} type="button" onClick={() => onMove(1)}><Icon name="down" /></button>
           <button className={styles.iconButton} aria-label="Delete chapter" title="Delete chapter" type="button" onClick={onRemove}><Icon name="trash" /></button>
-          <button className={styles.documentAdd} type="button" onClick={onAdd}><Icon name="plus" /> <span>Chapter</span></button>
+          {addSection}
         </div>
       </div>
       <div className={styles.paper}>
         <div className={styles.paperTop}>
-          <span>CHAPTER {position + 1}</span>
+          <span>{sectionLabel(book.chapters, position).toUpperCase()}</span>
           <label className={styles.visuallyHidden} htmlFor="chapter-status">Chapter status</label>
           <select className={styles.statusSelect} id="chapter-status" value={chapter.status} onChange={event => onChange({ ...chapter, status: event.target.value as Chapter["status"] })}>
             {chapterStatuses.map(status => <option key={status} value={status}>{status === "revision" ? "In revision" : status[0].toUpperCase() + status.slice(1)}</option>)}
