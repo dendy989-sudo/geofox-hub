@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/admin/icons";
 import type { Book, BookFormat, Chapter } from "@/lib/books/model";
 import { sectionLabel } from "@/lib/books/model";
+import { facingWindow } from "@/lib/books/preview-spreads";
 import styles from "./book-preview.module.css";
 
 const trims = {
@@ -145,6 +146,8 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
   onFormatChange: (format: BookFormat) => void;
 }) {
   const [scope, setScope] = useState<"chapter" | "book">("chapter");
+  const [display, setDisplay] = useState<"spread" | "single">("spread");
+  const [previewChapterId, setPreviewChapterId] = useState<string | undefined>();
   const [width, setWidth] = useState(290);
   const [cursor, setCursor] = useState({ key: "", index: 0 });
   const [layout, setLayout] = useState<PreviewLayout | null>(null);
@@ -206,19 +209,37 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
   const matchingLayout = layout?.bookId === bookId && layout.formatKey === formatKey ? layout : null;
   const ready = matchingLayout?.chapters === chapters;
   const pages = matchingLayout?.pages ?? [];
-  const chapter = chapters.find(({ id }) => id === activeChapterId) ?? chapters[0];
+  const chapter = chapters.find(({ id }) => id === (previewChapterId ?? activeChapterId)) ?? chapters[0];
   const chapterPages = pages.filter(({ chapterId }) => chapterId === chapter?.id);
   const shownPages = scope === "chapter" ? chapterPages : pages;
   const cursorKey = `${bookId}/${scope === "chapter" ? chapter?.id ?? "" : "all"}`;
   const pageIndex = Math.min(cursor.key === cursorKey ? cursor.index : 0, Math.max(0, shownPages.length - 1));
   const page = shownPages[pageIndex];
-  const scale = Math.min(1, width / pageWidth);
+  const spread = display === "spread";
+  const pageWindow = facingWindow(shownPages.map(item => item.number), pageIndex, spread);
+  const leftPage = pageWindow.left > 0 ? pages[pageWindow.left - 1] : undefined;
+  const rightPage = spread ? pages[pageWindow.right - 1] : undefined;
+  const gap = 4;
+  const spreadWidth = spread ? pageWidth * 2 + gap : pageWidth;
+  const scale = Math.max(.05, Math.min(1, width / spreadWidth));
+  const visibleNumbers = (spread ? [leftPage, rightPage] : [page]).flatMap(item => item ? [item.number] : []);
+  const pageLabel = visibleNumbers.length === 2 ? "Pages " + visibleNumbers.join("–") : "Page " + (visibleNumbers[0] ?? "");
+  function renderPage(item: PreviewPage | undefined, side: "left" | "right" | "single") {
+    return <article className={styles.sheet} data-side={side} data-blank={!item} aria-label={item ? "Book page " + item.number : "Blank facing page"} key={side}>
+      {item && <><div className={styles.pageBody}>
+        {item.title && <h3 className={styles.chapterHeading} dir="auto">{item.title}</h3>}
+        {item.text.map((paragraph, index) => <p key={index} className={styles.paragraph} dir="auto">{paragraph}</p>)}
+      </div><span className={styles.folio} aria-hidden="true">{item.number}</span></>}
+    </article>;
+  }
   const pageStyles = {
     "--paper-width": `${pageWidth}px`,
     "--paper-height": `${pageHeight}px`,
     "--paper-margin": `${margin}px`,
     "--paper-text-width": `${pageWidth - margin * 2}px`,
     "--paper-scale": scale,
+    "--paper-gap": `${gap}px`,
+    "--spread-width": `${spreadWidth}px`,
     "--paper-font": fonts[format.font].family,
     "--paper-size": `${format.size}pt`,
     "--paper-leading": format.leading,
@@ -226,10 +247,18 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
 
   return (
     <section aria-label="Manuscript layout" className={styles.preview} style={pageStyles}>
-      <div className={styles.scopes} aria-label="Preview scope">
+      <div className={styles.previewHeading}><div><span className={styles.eyebrow}>Reading room</span><h2>Book preview</h2><p>See your manuscript as it would appear on the printed page.</p></div><span className={styles.trimLabel}>{trim.label} · {trim.width} × {trim.height} in</span></div>
+      <div className={styles.previewControls}>
+      <div className={styles.scopes} role="group" aria-label="Preview scope">
         <button type="button" aria-pressed={scope === "chapter"} onClick={() => setScope("chapter")}>Chapter</button>
         <button type="button" aria-pressed={scope === "book"} onClick={() => setScope("book")}>Whole book</button>
       </div>
+      <div className={styles.scopes} role="group" aria-label="Page display">
+        <button type="button" aria-pressed={spread} onClick={() => setDisplay("spread")}>Facing pages</button>
+        <button type="button" aria-pressed={!spread} onClick={() => setDisplay("single")}>Single page</button>
+      </div>
+      </div>
+      {scope === "chapter" && chapter && <div className={styles.fields} style={{ padding: 0, gridTemplateColumns: "minmax(0, 1fr)" }}><label>Preview chapter<select value={chapter.id} onChange={event => setPreviewChapterId(event.target.value)}>{chapters.map((item, index) => <option key={item.id} value={item.id}>{sectionLabel(chapters, index)}{item.title && item.title !== sectionLabel(chapters, index) ? " · " + item.title : ""}</option>)}</select></label></div>}
       <details className={styles.settings}>
         <summary>
           <Icon name="settings" size={15} />
@@ -263,15 +292,22 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
       <div className={styles.statistics} aria-live="polite">
         {chapters.length > 0 && (ready ? <><strong>{pluralPages(pages.length)} in book</strong>{chapter && <span>{pluralPages(chapterPages.length)} in chapter</span>}</> : <span>Measuring page layout…</span>)}
       </div>
-      <div className={styles.stage} ref={stage} aria-busy={chapters.length > 0 && !ready} style={page ? { height: pageHeight * scale } : undefined}>
+      {page && (
+        <div className={styles.pagination} aria-label="Preview pages">
+          <button type="button" aria-label={spread ? "Previous spread" : "Previous page"} disabled={pageWindow.previous < 0} onClick={() => setCursor({ key: cursorKey, index: pageWindow.previous })}>
+            <Icon name="chevron" size={16} className={styles.previous} />
+          </button>
+          <span aria-live="polite">{pageLabel} <span className={styles.pageCount}>· {pluralPages(shownPages.length)} in {scope === "chapter" ? "chapter" : "book"}</span></span>
+          <button type="button" aria-label={spread ? "Next spread" : "Next page"} disabled={pageWindow.next < 0} onClick={() => setCursor({ key: cursorKey, index: pageWindow.next })}>
+            <Icon name="chevron" size={16} className={styles.next} />
+          </button>
+        </div>
+      )}
+      <div className={styles.stage} data-display={display} ref={stage} aria-busy={chapters.length > 0 && !ready} style={page ? { height: pageHeight * scale } : undefined}>
         {page ? (
-          <article className={styles.sheet} aria-label={`Book page ${page.number}`}>
-            <div className={styles.pageBody}>
-              {page.title && <h3 className={styles.chapterHeading} dir="auto">{page.title}</h3>}
-              {page.text.map((paragraph, index) => <p key={index} className={styles.paragraph} dir="auto">{paragraph}</p>)}
-            </div>
-            <span className={styles.folio} aria-hidden="true">{page.number}</span>
-          </article>
+          <div className={styles.spread} data-display={display}>
+            {spread ? <>{renderPage(leftPage, "left")}{renderPage(rightPage, "right")}</> : renderPage(page, "single")}
+          </div>
         ) : (
           <div className={styles.empty}>
             <Icon name="book" size={30} />
@@ -279,18 +315,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
           </div>
         )}
       </div>
-      {page && (
-        <div className={styles.pagination} aria-label="Preview pages">
-          <button type="button" aria-label="Previous page" disabled={pageIndex === 0} onClick={() => setCursor({ key: cursorKey, index: pageIndex - 1 })}>
-            <Icon name="chevron" size={16} className={styles.previous} />
-          </button>
-          <span aria-live="polite">Page {pageIndex + 1} of {shownPages.length}</span>
-          <button type="button" aria-label="Next page" disabled={pageIndex === shownPages.length - 1} onClick={() => setCursor({ key: cursorKey, index: pageIndex + 1 })}>
-            <Icon name="chevron" size={16} className={styles.next} />
-          </button>
-        </div>
-      )}
-      {chapters.length > 0 && <p className={styles.caption}>Manuscript page count. Allow extra pages for front and back matter.</p>}
+      {chapters.length > 0 && <p className={styles.caption}>Estimated interior layout. Facing pages follow the book’s page numbering, so a chapter preview may include its neighboring page. Outline-only sections and final print front/back matter can affect the page count.</p>}
       <div className={`${styles.pageBody} ${styles.probe}`} aria-hidden="true" ref={probe} />
     </section>
   );
