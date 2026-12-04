@@ -15,18 +15,47 @@ export const entryMeta = {
 
 export const chapterStatuses = ["outline", "draft", "revision", "finished"] as const;
 export const covers = ["forest", "dusk", "gold", "rose", "tide"] as const;
-export const trims = ["trade", "digest", "manuscript", "hardcover"] as const;
+export const trims = ["trade", "digest", "compact", "manuscript", "hardcover"] as const;
 export const fonts = ["garamond", "georgia", "baskerville", "palatino", "times"] as const;
+export const ornamentMotifs = ["none", "crescent", "dragon", "vines", "crystal", "gate", "rose", "mountains", "stars", "sword"] as const;
+export const ornamentPlacements = ["heading", "corners", "watermark", "heading-corners", "heading-watermark"] as const;
 
 const id = z.uuid();
 const title = z.string().max(180);
 const summary = z.string().max(32_000);
 const detail = z.string().max(8_000);
+const chapterArtSchema = z.object({
+  motif: z.enum(ornamentMotifs),
+  placement: z.enum(ornamentPlacements),
+  opacity: z.number().min(.06).max(.65),
+  everyPage: z.boolean(),
+  hint: z.string().max(240),
+});
+const interiorDesignSchema = z.object({
+  headingFont: z.enum(fonts),
+  headingSize: z.number().min(10).max(36),
+  chapterDrop: z.number().min(0).max(.22),
+  indent: z.number().min(0).max(.5),
+  openingIndent: z.boolean(),
+  paragraphGap: z.number().min(0).max(18),
+  alignment: z.enum(["left", "justify"]),
+  autoFormat: z.boolean(),
+  sceneBreaks: z.enum(["original", "stars", "diamond"]),
+  rectoStart: z.boolean(),
+  paper: z.enum(["cream", "white"]),
+  marginTop: z.number().min(.35).max(1.5),
+  marginBottom: z.number().min(.35).max(1.5),
+  marginInside: z.number().min(.35).max(1.5),
+  marginOutside: z.number().min(.35).max(1.5),
+  art: chapterArtSchema,
+  chapterArt: z.record(id, chapterArtSchema).refine(value => Object.keys(value).length <= 1200),
+});
 const formatSchema = z.object({
   trim: z.enum(trims),
   font: z.enum(fonts),
   size: z.number().min(8).max(20),
   leading: z.number().min(1).max(2.25),
+  design: interiorDesignSchema.optional(),
 });
 export const sectionKinds = ["prologue", "chapter", "epilogue"] as const;
 export type SectionKind = (typeof sectionKinds)[number];
@@ -95,6 +124,8 @@ export const LibrarySchema = z.object({
 export type Library = z.infer<typeof LibrarySchema>;
 export type Book = z.infer<typeof bookSchema>;
 export type BookFormat = z.infer<typeof formatSchema>;
+export type InteriorDesign = z.infer<typeof interiorDesignSchema>;
+export type ChapterArt = z.infer<typeof chapterArtSchema>;
 export type Chapter = z.infer<typeof chapterSchema>;
 export type StoryEntry = z.infer<typeof entrySchema>;
 export type Note = z.infer<typeof noteSchema>;
