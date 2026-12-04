@@ -11,11 +11,12 @@ import { InkfoxMark } from "./inkfox-mark";
 import { Manuscript } from "./manuscript";
 import { ChapterPlanner, BookNotebook, type ChapterMode } from "./editorial-workspace";
 import { StoryBible } from "./story-bible";
+import { StoryFlow, ChapterUnfolding } from "./story-flow";
 import { useLibrary } from "./use-library";
 import { WritingTools } from "./writing-tools";
 import styles from "./workspace.module.css";
 
-type BookView = "manuscript" | "planner" | "decisions" | "notebook" | "overview" | "series" | EntryKind;
+type BookView = "manuscript" | "planner" | "storyflow" | "storyboard" | "decisions" | "notebook" | "overview" | "series" | EntryKind;
 type Panel = "notes" | "vision" | "preview" | "assistant";
 type CreateKind = "book" | "series";
 
@@ -177,6 +178,13 @@ export default function InkfoxWorkspace() {
     setMobileNav(false);
   }
 
+  function openStoryboard(id: string) {
+    setChapterId(id);
+    setCurrentView("storyboard");
+    setPanel(null);
+    setMobileNav(false);
+  }
+
   function addChapter(kind: SectionKind) {
     if (!book) return;
     const added = makeChapter(book.chapters.filter(item => sectionKind(item) === "chapter").length + 1, kind);
@@ -272,6 +280,9 @@ export default function InkfoxWorkspace() {
             <NavButton icon="grid" active={view === "overview"} onClick={() => { setView("overview"); setMobileNav(false); }}>Book overview</NavButton>
             <NavButton icon="route" active={view === "planner"} onClick={() => { setView("planner"); setMobileNav(false); }}>Chapter planner</NavButton>
             <NavButton icon="pen" active={view === "manuscript"} onClick={() => { setView("manuscript"); setChapterMode("write"); setMobileNav(false); }}>Manuscript</NavButton>
+            <p className={styles.navHeading}>STORY DEVELOPMENT</p>
+            <NavButton icon="route" active={view === "storyflow"} onClick={() => { setCurrentView("storyflow"); setPanel(null); setMobileNav(false); }}>Story Flow</NavButton>
+            <NavButton icon="image" active={view === "storyboard"} onClick={() => { if(chapter) openStoryboard(chapter.id); else {setCurrentView("storyboard");setPanel(null);setMobileNav(false);} }}>Chapter Unfolding</NavButton>
             <p className={styles.navHeading}>REVIEW &amp; ORGANIZE</p>
             <NavButton icon="eye" active={view === "decisions"} onClick={() => { setView("decisions"); setMobileNav(false); }}>Open decisions</NavButton>
             <NavButton icon="note" active={view === "notebook"} onClick={() => { setView("notebook"); setMobileNav(false); }}>Book notebook</NavButton>
@@ -313,6 +324,8 @@ export default function InkfoxWorkspace() {
               {view === "manuscript"
                 ? <Manuscript book={book} chapter={chapter} series={series} mode={chapterMode} onMode={setChapterMode} onPlanner={() => setView("planner")} onAdd={addChapter} onChange={changeChapter} onSelect={id => openChapter(id, chapterMode)} onMove={moveChapter} onRemove={confirmRemoveChapter} />
                 : view === "planner" || view === "decisions" ? <ChapterPlanner key={book.id + "/" + view} book={book} onOpen={openChapter} onAdd={() => addChapter("chapter")} initialFilter={view === "decisions" ? "decisions" : "all"} />
+                : view === "storyflow" ? <StoryFlow key={book.id} book={book} series={series} onOpen={openStoryboard} onChapterChange={changeChapter} />
+                : view === "storyboard" ? <ChapterUnfolding key={chapter?.id ?? book.id} book={book} chapter={chapter} series={series} onSelect={openStoryboard} onBack={() => {setCurrentView("storyflow");setPanel(null);}} onChange={changeChapter} onOpen={openChapter} />
                 : view === "notebook" ? <BookNotebook key={book.id} book={book} onChange={updateBook} />
                 : <StoryBible key={book.id} view={view} book={book} series={series} seriesBooks={seriesBooks} availableSeries={data.library.series}
                     entryId={entryId} onOpenEntry={openLinkedEntry} onOpenChapter={id => openChapter(id, "plan")} onBookChange={updateBook} onSeriesChange={updateSeries} onOpenBook={openBook} />}
