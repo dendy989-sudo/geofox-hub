@@ -105,3 +105,16 @@
   .presetList,.motifGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @container (max-width:430px) { .readerHead { align-items:flex-start; }.readerStatus { flex-wrap:wrap; }.readerStatus .pagination { order:2; width:100%; }.presetList { grid-template-columns:1fr; }.readerControls .chapterSelect { flex-basis:130px; } }
+
+/* Keep the opening initial in the same layout context in the probe and on paper. */
+.paragraph[data-drop-cap=true] { display:flow-root; text-indent:0; }
+.paragraph[data-drop-cap=true]::first-letter { float:left; font-family:var(--heading-font); font-size:3.15em; font-weight:600; line-height:.82; margin:.07em .12em 0 0; }
+.preview[data-focus=true] { position:fixed; inset:0; z-index:1000; max-width:none; overflow:auto; background:var(--read-soft); padding:10px 18px; }
+.preview[data-focus=true] .designLayout { grid-template-columns:minmax(0,1fr); }
+.preview[data-focus=true] .designer { display:none; }
+.preview[data-focus=true] .viewer { gap:5px; }
+.preview[data-focus=true] .readerToolbar { gap:4px; }
+.preview[data-focus=true] .readerHead h2 { font-size:20px; margin:0; }
+.preview[data-focus=true] .readerHead .eyebrow { display:none; }
+.focusButton { font:inherit; font-size:11px; color:var(--read-accent); background:var(--read-surface); border:1px solid var(--read-line); border-radius:7px; padding:6px 9px; cursor:pointer; white-space:nowrap; }
+.readerHeadActions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
