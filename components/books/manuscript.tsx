@@ -1,12 +1,20 @@
+"use client";
+
+import { useState } from "react";
 import type { Book, Chapter, Series, SectionKind } from "@/lib/books/model";
 import { chapterStatuses, sectionKind, sectionLabel, wordCount } from "@/lib/books/model";
+import { revisionStats } from "@/lib/books/revision-notes";
 import { Icon } from "./icons";
+import { ReadableText, RevisionWorkspace, type ChapterMode } from "./editorial-workspace";
 import styles from "./workspace.module.css";
 
 type Props = {
   book: Book;
   chapter?: Chapter;
   series: Series | null;
+  mode: ChapterMode;
+  onMode: (mode: ChapterMode) => void;
+  onPlanner: () => void;
   onAdd: (kind: SectionKind) => void;
   onChange: (chapter: Chapter) => void;
   onSelect: (id: string) => void;
@@ -14,73 +22,21 @@ type Props = {
   onRemove: () => void;
 };
 
-export function Manuscript({ book, chapter, series, onAdd, onChange, onSelect, onMove, onRemove }: Props) {
-  const addSection = <select aria-label="Add manuscript section" value="" className={styles.statusSelect}
-    onChange={event => { if (event.target.value) onAdd(event.target.value as SectionKind); }}>
-    <option value="" disabled>Add section</option>
-    <option value="chapter">Chapter</option>
-    <option value="prologue">Prologue</option>
-    <option value="epilogue">Epilogue</option>
-  </select>;
-  if (!chapter) {
-    return <section className={styles.blank}>
-      <span className={styles.blankIcon}><Icon name="pen" /></span>
-      <h1>Manuscript</h1>
-      <p>Add a chapter, prologue, or epilogue to start your manuscript.</p>
-      {addSection}
-    </section>;
-  }
-
-  const position = book.chapters.findIndex(({ id }) => id === chapter.id);
-  const records = [...book.entries, ...(series?.entries ?? [])];
-  const characters = records.filter(({ kind }) => kind === "character");
-  const locations = records.filter(({ kind }) => kind === "location");
-  const chapterWords = wordCount(chapter.body);
-  const totalWords = book.chapters.reduce((total, item) => total + wordCount(item.body), 0);
-
-  return <>
-    <section className={styles.manuscript} aria-label="Manuscript editor">
-      <div className={styles.documentToolbar}>
-        <div className={styles.chapterPosition}>
-          <Icon name="file" />
-          <label className={styles.visuallyHidden} htmlFor="active-chapter">Open chapter</label>
-          <select id="active-chapter" value={chapter.id} onChange={event => onSelect(event.target.value)}>
-            {book.chapters.map((item, index) => <option key={item.id} value={item.id}>{sectionLabel(book.chapters, index)}{item.title && item.title !== sectionLabel(book.chapters, index) ? ` · ${item.title}` : ""}</option>)}
-          </select>
-        </div>
-        <div className={styles.documentActions}>
-          <button className={styles.iconButton} aria-label="Move chapter earlier" title="Move chapter earlier" disabled={position <= 0 || sectionKind(book.chapters[position - 1]) !== sectionKind(chapter)} type="button" onClick={() => onMove(-1)}><Icon name="up" /></button>
-          <button className={styles.iconButton} aria-label="Move chapter later" title="Move chapter later" disabled={position >= book.chapters.length - 1 || sectionKind(book.chapters[position + 1]) !== sectionKind(chapter)} type="button" onClick={() => onMove(1)}><Icon name="down" /></button>
-          <button className={styles.iconButton} aria-label="Delete chapter" title="Delete chapter" type="button" onClick={onRemove}><Icon name="trash" /></button>
-          {addSection}
-        </div>
-      </div>
-      <div className={styles.paper}>
-        <div className={styles.paperTop}>
-          <span>{sectionLabel(book.chapters, position).toUpperCase()}</span>
-          <label className={styles.visuallyHidden} htmlFor="chapter-status">Chapter status</label>
-          <select className={styles.statusSelect} id="chapter-status" value={chapter.status} onChange={event => onChange({ ...chapter, status: event.target.value as Chapter["status"] })}>
-            {chapterStatuses.map(status => <option key={status} value={status}>{status === "revision" ? "In revision" : status[0].toUpperCase() + status.slice(1)}</option>)}
-          </select>
-        </div>
-        <label className={styles.visuallyHidden} htmlFor="chapter-title">Chapter title</label>
-        <input className={styles.chapterTitle} id="chapter-title" maxLength={180} value={chapter.title} placeholder="Untitled chapter" onChange={event => onChange({ ...chapter, title: event.target.value })} />
-        <label className={styles.visuallyHidden} htmlFor="chapter-body">Chapter draft</label>
-        <textarea className={styles.chapterBody} id="chapter-body" maxLength={500_000} value={chapter.body}
-          placeholder="Begin your chapter…" onChange={event => onChange({ ...chapter, body: event.target.value })} />
-      </div>
-      <footer className={styles.documentFooter}><span>{chapterWords.toLocaleString()} chapter words</span><span>{totalWords.toLocaleString()} manuscript words</span></footer>
+function ChapterPlan({ chapter, characters, locations, onChange }: {
+  chapter: Chapter;
+  characters: Book["entries"];
+  locations: Book["entries"];
+  onChange: (chapter: Chapter) => void;
+}) {
+  const [editing, setEditing] = useState(!chapter.summary.trim());
+  return <div className={styles.chapterPlan}>
+    <section className={styles.planCard}>
+      <div className={styles.planHead}><div><h2>Chapter summary</h2><p>The main story beat and what this chapter needs to accomplish.</p></div><button type="button" className={styles.secondary} onClick={() => setEditing(!editing)}><Icon name={editing ? "check" : "pen"} />{editing ? "Done" : "Edit plan"}</button></div>
+      <div className={styles.planBody}>{editing ? <textarea className={styles.planText} aria-label="Chapter summary" rows={Math.min(20, Math.max(6, Math.ceil(chapter.summary.length / 100)))} maxLength={32_000} value={chapter.summary} placeholder="What happens in this chapter?" onChange={event => onChange({ ...chapter, summary: event.target.value })} /> : <ReadableText value={chapter.summary} empty="No chapter summary yet." />}</div>
     </section>
-    <details className={styles.details} key={`changes-${chapter.id}`}>
-      <summary><Icon name="note" /><span>Changes &amp; revision notes{chapter.changes?.trim() ? " · Notes added" : ""}</span><Icon name="down" /></summary>
+    <section className={styles.planCard}>
+      <div className={styles.planHead}><div><h2>Scene details</h2><p>Keep your timeline, setting, point of view and cast connected.</p></div></div>
       <div className={styles.detailFields}>
-        <label className={styles.wide}>Chapter changes<textarea aria-label="Chapter changes and revision notes" maxLength={32_000} rows={12} value={chapter.changes ?? ""} placeholder="Record proposed changes, continuity questions, and revision tasks here. This does not change your manuscript." onChange={event => onChange({ ...chapter, changes: event.target.value })} /></label>
-      </div>
-    </details>
-    <details className={styles.details} key={chapter.id}>
-      <summary><Icon name="note" /><span>Chapter summary &amp; scene details</span><Icon name="down" /></summary>
-      <div className={styles.detailFields}>
-        <label className={styles.wide}>Chapter summary<textarea maxLength={32_000} rows={4} value={chapter.summary} onChange={event => onChange({ ...chapter, summary: event.target.value })} /></label>
         <label>Story date <input maxLength={180} value={chapter.date} placeholder="Calendar or in-world date" onChange={event => onChange({ ...chapter, date: event.target.value })} /></label>
         <label>Time <input maxLength={180} value={chapter.time} placeholder="e.g. Early morning" onChange={event => onChange({ ...chapter, time: event.target.value })} /></label>
         <label>Weather <input maxLength={1000} value={chapter.weather} placeholder="e.g. Freezing rain" onChange={event => onChange({ ...chapter, weather: event.target.value })} /></label>
@@ -88,6 +44,42 @@ export function Manuscript({ book, chapter, series, onAdd, onChange, onSelect, o
         <label>Point of view <select value={chapter.povId ?? ""} onChange={event => onChange({ ...chapter, povId: event.target.value || null })}><option value="">Choose a character</option>{characters.map(item => <option key={item.id} value={item.id}>{item.title || "Untitled character"}</option>)}</select></label>
         {characters.length > 0 && <fieldset className={styles.cast}><legend>Characters in this chapter</legend>{characters.map(item => <label key={item.id}><input type="checkbox" checked={chapter.characterIds.includes(item.id)} onChange={event => onChange({ ...chapter, characterIds: event.target.checked ? [...chapter.characterIds, item.id] : chapter.characterIds.filter(id => id !== item.id) })} />{item.title || "Untitled character"}</label>)}</fieldset>}
       </div>
-    </details>
-  </>;
+
+    </section>
+  </div>;
+}
+
+export function Manuscript({ book, chapter, series, mode, onMode, onPlanner, onAdd, onChange, onSelect, onMove, onRemove }: Props) {
+  const addSection = <select aria-label="Add manuscript section" value="" className={styles.statusSelect} onChange={event => { if (event.target.value) onAdd(event.target.value as SectionKind); }}><option value="" disabled>Add section</option><option value="chapter">Chapter</option><option value="prologue">Prologue</option><option value="epilogue">Epilogue</option></select>;
+  if (!chapter) return <section className={styles.blank}><span className={styles.blankIcon}><Icon name="pen" /></span><h1>Manuscript</h1><p>Add a chapter, prologue, or epilogue to start your manuscript.</p>{addSection}</section>;
+  const position = book.chapters.findIndex(item => item.id === chapter.id);
+  const records = [...book.entries, ...(series?.entries ?? [])];
+  const characters = records.filter(item => item.kind === "character");
+  const locations = records.filter(item => item.kind === "location");
+  const location = locations.find(item => item.id === chapter.locationId);
+  const pov = characters.find(item => item.id === chapter.povId);
+  const chapterWords = wordCount(chapter.body);
+  const totalWords = book.chapters.reduce((total, item) => total + wordCount(item.body), 0);
+  const stats = revisionStats(chapter.changes ?? "", chapter.reviewedChanges);
+  const modes: { id: ChapterMode; label: string; icon: "pen" | "route" | "note" }[] = [{ id: "write", label: "Manuscript", icon: "pen" }, { id: "plan", label: "Chapter plan", icon: "route" }, { id: "changes", label: "Changes & notes", icon: "note" }];
+  return <section className={styles.chapterWorkspace} aria-label="Chapter workspace">
+    <div className={styles.chapterHeader}>
+      <div className={styles.chapterNav}>
+        <button type="button" className={styles.secondary} onClick={onPlanner}><Icon name="back" /> Chapter planner</button>
+        <div className={styles.chapterPicker}>
+          <button type="button" className={styles.iconButton} disabled={position <= 0} title="Previous chapter" aria-label="Previous chapter" onClick={() => onSelect(book.chapters[position - 1].id)}><Icon name="left" /></button>
+          <label className={styles.visuallyHidden} htmlFor="active-chapter">Open chapter</label><select id="active-chapter" value={chapter.id} onChange={event => onSelect(event.target.value)}>{book.chapters.map((item, index) => <option key={item.id} value={item.id}>{sectionLabel(book.chapters, index)}{item.title && item.title !== sectionLabel(book.chapters, index) ? " · " + item.title : ""}</option>)}</select>
+          <button type="button" className={styles.iconButton} disabled={position >= book.chapters.length - 1} title="Next chapter" aria-label="Next chapter" onClick={() => onSelect(book.chapters[position + 1].id)}><Icon name="right" /></button>
+        </div>
+        <details className={styles.organizeMenu}><summary>Organize <Icon name="down" /></summary><div><button type="button" disabled={position <= 0 || sectionKind(book.chapters[position - 1]) !== sectionKind(chapter)} onClick={() => onMove(-1)}><Icon name="up" /> Move earlier</button><button type="button" disabled={position >= book.chapters.length - 1 || sectionKind(book.chapters[position + 1]) !== sectionKind(chapter)} onClick={() => onMove(1)}><Icon name="down" /> Move later</button>{addSection}<button type="button" onClick={onRemove}><Icon name="trash" /> Delete section</button></div></details>
+      </div>
+      <div className={styles.chapterIdentity}>
+        <div><div className={styles.chapterKicker}>{sectionLabel(book.chapters, position)}</div><label className={styles.visuallyHidden} htmlFor="chapter-title">Chapter title</label><input className={styles.chapterTitle} id="chapter-title" value={chapter.title} maxLength={180} placeholder="Untitled chapter" onChange={event => onChange({ ...chapter, title: event.target.value })} /></div>
+        <label className={styles.statusField}>Draft status<select className={styles.statusSelect} value={chapter.status} onChange={event => onChange({ ...chapter, status: event.target.value as Chapter["status"] })}>{chapterStatuses.map(status => <option key={status} value={status}>{status === "revision" ? "In revision" : status[0].toUpperCase() + status.slice(1)}</option>)}</select></label>
+      </div>
+      <div className={styles.chapterMeta}><span><Icon name="calendar" />{[chapter.date, chapter.time].filter(Boolean).join(" · ") || "Date not set"}</span><span><Icon name="pin" />{location?.title || "Setting not set"}</span><span><Icon name="people" />{pov?.title || "POV not set"}</span><span><Icon name="file" />{chapterWords.toLocaleString()} words</span></div>
+      <nav className={styles.chapterTabs} aria-label="Chapter workspace sections">{modes.map(item => <button key={item.id} type="button" aria-current={mode === item.id ? "page" : undefined} onClick={() => onMode(item.id)}><Icon name={item.icon} />{item.label}{item.id === "changes" && stats.notes > 0 && <small>{stats.notes}</small>}{item.id === "changes" && stats.decisions.length > 0 && <i title={stats.decisions.length + " open decisions"} />}</button>)}</nav>
+    </div>
+    {mode === "write" ? <section className={styles.manuscript} aria-label="Manuscript editor"><div className={styles.paper}><label className={styles.visuallyHidden} htmlFor="chapter-body">Chapter draft</label><textarea className={styles.chapterBody} id="chapter-body" maxLength={500_000} value={chapter.body} placeholder="Begin your chapter…" onChange={event => onChange({ ...chapter, body: event.target.value })} /></div><footer className={styles.documentFooter}><span>{chapterWords.toLocaleString()} chapter words</span><span>{totalWords.toLocaleString()} manuscript words</span></footer></section> : mode === "plan" ? <ChapterPlan key={chapter.id} chapter={chapter} characters={characters} locations={locations} onChange={onChange} /> : <RevisionWorkspace key={chapter.id} chapter={chapter} book={book} onChange={onChange} />}
+  </section>;
 }
