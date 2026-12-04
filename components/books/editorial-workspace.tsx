@@ -34,7 +34,7 @@ function Search({ value, onChange, placeholder }: { value: string; onChange: (va
   return <label className={s.search}><Icon name="search" /><input type="search" aria-label={placeholder} placeholder={placeholder} value={value} onChange={event => onChange(event.target.value)} /></label>;
 }
 
-export function ChapterPlanner({ book, onOpen, initialFilter = "all" }: { book: Book; onOpen: (id: string, mode: ChapterMode) => void; initialFilter?: "all" | "decisions" }) {
+export function ChapterPlanner({ book, onOpen, onAdd, initialFilter = "all" }: { book: Book; onOpen: (id: string, mode: ChapterMode) => void; onAdd: () => void; initialFilter?: "all" | "decisions" }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "written" | "outline" | "pending" | "decisions">(initialFilter);
   const rows = useMemo(() => {
@@ -70,7 +70,7 @@ export function ChapterPlanner({ book, onOpen, initialFilter = "all" }: { book: 
   return <section className={s.desk} aria-label="Chapter planner">
     <header className={s.pageHead}>
       <div><div className={s.eyebrow}>Story development</div><h1>Chapter planner</h1><p>See what happens, what needs work, and where every change belongs.</p></div>
-      {rows.length > 0 && <button type="button" className={s.primary} onClick={() => onOpen((rows.find(row => row.notes > row.reviewed) ?? rows[0]).chapter.id, pending ? "changes" : "write")}><Icon name="arrow" /> Continue {pending ? "review" : "writing"}</button>}
+      <div className={s.formActions}><button type="button" className={s.secondary} onClick={onAdd}><Icon name="plus" /> Add chapter</button>{rows.length > 0 && <button type="button" className={s.primary} onClick={() => onOpen((rows.find(row => row.notes > row.reviewed) ?? rows[0]).chapter.id, pending ? "changes" : "write")}><Icon name="arrow" /> Continue {pending ? "review" : "writing"}</button>}</div>
     </header>
     <div className={s.stats}>
       <button type="button" onClick={() => setFilter("all")} aria-pressed={filter === "all"}><span>Story sections</span><strong>{rows.length}</strong><small>Full book outline</small></button>
