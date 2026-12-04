@@ -71,6 +71,7 @@ function chapterFields(chapter: Chapter) {
     status: chapter.status, storyDate: chapter.date, storyTime: chapter.time,
     weather: chapter.weather, povId: chapter.povId, locationId: chapter.locationId,
     characterIds: chapter.characterIds,
+    ...(chapter.changes?.trim() ? { proposedRevisionNotes: chapter.changes } : {}),
   };
 }
 
