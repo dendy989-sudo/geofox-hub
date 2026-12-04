@@ -226,7 +226,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
   const visiblePages = (spread ? [leftPage, rightPage] : [page]).filter((item): item is PreviewPage => Boolean(item));
   const visibleNumbers = visiblePages.map(item => item.number);
   const pageLabel = visibleNumbers.length === 2 ? "Pages " + visibleNumbers.join("–") : visibleNumbers.length ? "Page " + visibleNumbers[0] : "—";
-  const artworkChapter = chapters.find(item => item.id === page?.chapterId) ?? chapter;
+  const artworkChapter = scope === "chapter" ? chapter : chapters.find(item => item.id === (page?.chapterId || visiblePages.find(item => !item.blank)?.chapterId)) ?? chapter;
   const openingWarning = pages.some(item => item.overflow);
   const pageStyles = {
     "--paper-width": pageWidth + "px", "--paper-height": pageHeight + "px",
@@ -251,7 +251,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
     const showDecoration = Boolean(art && (item?.title || art.everyPage));
     const actualSide = side === "single" ? (item && item.number % 2 === 0 ? "left" : "right") : side;
     return <article className={styles.sheet} data-side={actualSide} data-single={side === "single"} data-blank={Boolean(blank)}
-      aria-label={blank ? "Blank facing page" : "Book page " + item.number} key={side}>
+      aria-label={blank ? "Blank facing page" : "Book page " + (item?.number ?? "")} key={side}>
       {!blank && item && <>
         {art && showDecoration && hasWatermark(art) && <div className={styles.watermark} style={{ opacity: art.opacity }}><BookOrnament motif={art.motif}/></div>}
         {art && showDecoration && hasCornerArt(art) && <><BookOrnament motif={art.motif} className={styles.cornerTop}/><BookOrnament motif={art.motif} className={styles.cornerBottom}/></>}
