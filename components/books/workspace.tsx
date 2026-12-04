@@ -307,7 +307,7 @@ export default function InkfoxWorkspace() {
             <div className={styles.working}>
               {view === "manuscript"
                 ? <Manuscript book={book} chapter={chapter} series={series} mode={chapterMode} onMode={setChapterMode} onPlanner={() => setView("planner")} onAdd={addChapter} onChange={changeChapter} onSelect={id => openChapter(id, chapterMode)} onMove={moveChapter} onRemove={confirmRemoveChapter} />
-                : view === "planner" || view === "decisions" ? <ChapterPlanner key={book.id + "/" + view} book={book} onOpen={openChapter} initialFilter={view === "decisions" ? "decisions" : "all"} />
+                : view === "planner" || view === "decisions" ? <ChapterPlanner key={book.id + "/" + view} book={book} onOpen={openChapter} onAdd={() => addChapter("chapter")} initialFilter={view === "decisions" ? "decisions" : "all"} />
                 : view === "notebook" ? <BookNotebook key={book.id} book={book} onChange={updateBook} />
                 : <StoryBible key={book.id} view={view} book={book} series={series} seriesBooks={seriesBooks} availableSeries={data.library.series}
                     entryId={entryId} onOpenEntry={openLinkedEntry} onOpenChapter={id => openChapter(id, "plan")} onBookChange={updateBook} onSeriesChange={updateSeries} onOpenBook={openBook} />}
