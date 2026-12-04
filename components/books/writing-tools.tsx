@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import type { AssistantMode as Mode, AssistantReply as Reply, AssistantScope as Scope, AssistantSource as WritingSource } from "@/lib/books/assistant-context";
 import { entryMeta, type BoardImage, type Book, type Note, type Series } from "@/lib/books/model";
+import { DocumentImport } from "./document-import";
 import styles from "./writing-tools.module.css";
 
 type ToolPanel = "notes" | "vision" | "assistant";
@@ -308,12 +309,13 @@ function formatReply(reply: Reply, onOpenSource: (source: WritingSource) => void
 }
 
 function Assistant({
-  book, series, activeChapterId, onSave, onOpenSource,
+  book, series, activeChapterId, onSave, onApplyImport, onOpenSource,
 }: {
   book: Book;
   series: Series | null;
   activeChapterId?: string;
   onSave: () => Promise<number | null>;
+  onApplyImport: (next: Book, revision: number) => Promise<void>;
   onOpenSource: (source: WritingSource) => void;
 }) {
   const [scope, setScope] = useState<Scope>("book");
@@ -383,6 +385,7 @@ function Assistant({
   return (
     <section className={styles.panel} aria-label="Writing assistant">
       <PanelIntro icon="spark" title="Ask Inkfox">Find a story detail, work through a scene, or get another editorial perspective.</PanelIntro>
+      <DocumentImport book={book} series={series} onSave={onSave} onApply={onApplyImport} />
       <form onSubmit={submit} className={styles.assistantForm}>
         <div className={styles.assistantControls}>
           <label className={styles.field}>
@@ -461,7 +464,7 @@ function Assistant({
 }
 
 export function WritingTools({
-  panel, book, series, activeChapterId, sourceId, onBookChange, onSave, onOpenSource,
+  panel, book, series, activeChapterId, sourceId, onBookChange, onSave, onApplyImport, onOpenSource,
 }: {
   panel: ToolPanel;
   book: Book;
@@ -470,13 +473,14 @@ export function WritingTools({
   sourceId?: string;
   onBookChange: (book: Book) => void;
   onSave: () => Promise<number | null>;
+  onApplyImport: (next: Book, revision: number) => Promise<void>;
   onOpenSource: (source: { id: string; bookId: string | null; kind: string }) => void;
 }) {
   return (
     <>
       <div hidden={panel !== "notes"}><Notes book={book} sourceId={book.notes.some((note) => note.id === sourceId) ? sourceId : undefined} onBookChange={onBookChange}/></div>
       <div hidden={panel !== "vision"}><VisionBoard book={book} series={series} sourceId={book.images.some((image) => image.id === sourceId) ? sourceId : undefined} onBookChange={onBookChange}/></div>
-      <div hidden={panel !== "assistant"}><Assistant book={book} series={series} activeChapterId={activeChapterId} onSave={onSave} onOpenSource={onOpenSource}/></div>
+      <div hidden={panel !== "assistant"}><Assistant book={book} series={series} activeChapterId={activeChapterId} onSave={onSave} onApplyImport={onApplyImport} onOpenSource={onOpenSource}/></div>
     </>
   );
 }

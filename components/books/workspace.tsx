@@ -312,7 +312,7 @@ export default function InkfoxWorkspace() {
               {panel === "preview" && <BookPreview book={book} activeChapterId={chapter?.id} format={book.format} onFormatChange={format => updateBook({ ...book, format })} />}
               <div hidden={!panel || panel === "preview"}>
                 <WritingTools key={book.id} panel={lastTool} book={book} series={series} activeChapterId={chapter?.id} sourceId={entryId}
-                  onBookChange={updateBook} onSave={data.save} onOpenSource={openSource} />
+                  onBookChange={updateBook} onSave={data.save} onApplyImport={data.applyImportedBook} onOpenSource={openSource} />
               </div>
             </aside>
           </div>

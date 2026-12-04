@@ -400,7 +400,8 @@ function EntryEditor({
     .filter((key) => !known.some((field) => field.key === key))
     .map((key): EntryField => ({
       key,
-      label: key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").replace(/^./, (char) => char.toUpperCase()),
+      label: key === "importNotes" ? "Imported observations"
+        : key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").replace(/^./, (char) => char.toUpperCase()),
       type: "textarea",
     }));
   const linkedKeys = new Set(entry.links.map(linkKey));

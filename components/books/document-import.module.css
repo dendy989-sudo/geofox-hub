@@ -1,0 +1,364 @@
+.importer {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  color: var(--ink-text, #26352d);
+  font-size: .84rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.importer h3, .importer h4, .importer p {
+  margin: 0;
+}
+
+.intro, .reviewIntro {
+  display: grid;
+  gap: 3px;
+}
+
+.intro h3 {
+  font-family: var(--ink-font-serif, Georgia, serif);
+  font-size: 1.28rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.intro p, .hint, .choice small, .fileName small, .reviewDetails, .consent, .progress, .entryMeta, .noResults {
+  color: var(--ink-muted, #57655b);
+  font-size: .76rem;
+}
+
+.dropZone {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 96px;
+  padding: 13px;
+  border: 1px dashed #a6bdab;
+  border-radius: 12px;
+  background: #f5f8f0;
+  text-align: center;
+}
+
+.dropZone[data-dragging="true"] {
+  border-color: var(--ink-accent, #267353);
+  background: var(--ink-accent-soft, #e7f2e9);
+}
+
+.primary, .secondary, .iconButton, .textButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 11px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-text, #26352d);
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+
+.primary {
+  width: 100%;
+  background: var(--ink-accent, #267353);
+  color: white;
+}
+
+.primary:hover {
+  background: #195b40;
+}
+
+.secondary {
+  border-color: var(--ink-line, #dddfd4);
+  background: var(--ink-surface, #fffdfa);
+  color: var(--ink-accent, #267353);
+}
+
+.iconButton:hover, .secondary:hover, .textButton:hover {
+  background: var(--ink-accent-soft, #e7f2e9);
+}
+
+.iconButton, .textButton {
+  min-height: 32px;
+  padding: 5px 7px;
+}
+
+.iconButton {
+  width: 32px;
+}
+
+.textButton {
+  color: var(--ink-accent, #267353);
+  font-size: .76rem;
+}
+
+.textButton:disabled, .iconButton:disabled, .secondary:disabled, .primary:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+
+.importer button:focus-visible, .importer input:focus-visible, .importer select:focus-visible, .importer summary:focus-visible {
+  outline: 2px solid var(--ink-accent, #267353);
+  outline-offset: 2px;
+}
+
+.importer button svg, .fileName svg, .message svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+.files, .proposals {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file, .proposal {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--ink-line, #dddfd4);
+  border-radius: 10px;
+  background: var(--ink-surface, #fffdfa);
+}
+
+.fileName {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fileName svg {
+  margin-top: 2px;
+  color: var(--ink-accent, #267353);
+}
+
+.fileName strong, .fileName small, .choice strong, .choice small {
+  display: block;
+}
+
+.fileActions, .reviewHeading, .footerActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.fileOrder {
+  display: flex;
+  gap: 1px;
+}
+
+.fileMode {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink-muted, #57655b);
+  font-size: .75rem;
+}
+
+.fileMode select {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 7px;
+  border: 1px solid var(--ink-line, #dddfd4);
+  border-radius: 7px;
+  background: var(--ink-surface, #fffdfa);
+  color: var(--ink-text, #26352d);
+  font: inherit;
+}
+
+.consent, .choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.consent input, .choice input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--ink-accent, #267353);
+}
+
+.progress {
+  display: grid;
+  gap: 5px;
+}
+
+.progress progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--ink-accent, #267353);
+}
+
+.message, .error {
+  padding: 8px 9px;
+  border-radius: 8px;
+  font-size: .78rem;
+}
+
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  background: var(--ink-accent-soft, #e7f2e9);
+  color: #25553d;
+}
+
+.error {
+  background: #f9e8e3;
+  color: #8a3330;
+}
+
+.reviewGroup {
+  display: grid;
+  gap: 7px;
+}
+
+.reviewHeading h4 {
+  font-size: .86rem;
+}
+
+.reviewDetails summary {
+  width: fit-content;
+  color: var(--ink-accent, #267353);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.reviewDetails p, .reviewDetails dl, .reviewDetails blockquote {
+  margin: 6px 0 0;
+}
+
+.reviewDetails blockquote {
+  max-height: 240px;
+  overflow: auto;
+  padding: 5px 0 5px 8px;
+  border-left: 2px solid #b8d0bf;
+  white-space: pre-wrap;
+}
+
+.reviewDetails dl {
+  display: grid;
+  gap: 5px;
+}
+
+.reviewDetails dt {
+  font-weight: 650;
+}
+
+.reviewDetails dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.entryMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.entryMeta span {
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--ink-accent-soft, #e7f2e9);
+  color: #25553d;
+}
+
+.warningList {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 16px;
+  color: var(--ink-muted, #57655b);
+  font-size: .76rem;
+}
+
+.footerActions {
+  flex-wrap: wrap;
+}
+
+.dialog {
+  box-sizing: border-box;
+  width: min(630px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--ink-line, #dddfd4);
+  border-radius: 15px;
+  background: #f7f5ef;
+  color: var(--ink-text, #26352d);
+  box-shadow: 0 18px 65px #142a2244;
+}
+
+.dialog::backdrop {
+  background: #142a228f;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reviewFields {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reviewFooter {
+  position: sticky;
+  bottom: -16px;
+  display: grid;
+  gap: 8px;
+  margin: 0 -16px -16px;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--ink-line, #dddfd4);
+  background: #f7f5ef;
+}
+
+.reviewFooter .textButton {
+  justify-self: start;
+}
+
+.reviewDetails,
+.choice,
+.fileMode {
+  scroll-margin-bottom: 140px;
+}
+
+@media (max-width: 430px) {
+  .dialog {
+    padding: 13px;
+  }
+
+  .reviewFooter {
+    bottom: -13px;
+    margin: 0 -13px -13px;
+    padding-right: 13px;
+    padding-left: 13px;
+  }
+}

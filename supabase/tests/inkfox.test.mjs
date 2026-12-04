@@ -29,7 +29,7 @@ const scopedMigration = await readMigration("20261204162515_inkfox_scoped_story_
 await db.exec(inkfoxMigration);
 await db.exec(scopedMigration);
 
-const actors = { owner: randomUUID(), otherOwner: randomUUID(), admin: randomUUID(), disabledOwner: randomUUID() };
+const actors = { owner: randomUUID(), otherOwner: randomUUID(), importOwner: randomUUID(), admin: randomUUID(), disabledOwner: randomUUID() };
 for (const [name, id] of Object.entries(actors)) {
   await db.query("insert into auth.users(id,email_confirmed_at) values ($1,now())", [id]);
   await db.query("insert into public.hub_staff(user_id,display_name,role,active) values ($1,$2,$3,$4)", [id, name, name === "admin" ? "admin" : "owner", name !== "disabledOwner"]);
@@ -142,6 +142,31 @@ await test("story reads include only the chosen book and eligible linked series 
     assert.deepEqual(linked.library.series, [series]);
     assert.deepEqual(new Set(linked.library.books.map(({ id }) => id)), new Set(volumes.map(({ id }) => id)));
     assert.deepEqual(await loadStory(actors.otherOwner, volumes[0].id, "series"), { revision: 2, library: empty });
+  });
+});
+
+await test("a stale reviewed import applies nothing and an approved bulk retry does not duplicate books", async () => {
+  await asRole("service_role", async () => {
+    const actor = actors.importOwner;
+    const draft = book("Original draft");
+    const updatedDraft = { ...draft, title: "Newer autosave" };
+    const importedSeries = { id: randomUUID(), title: "Imported series" };
+    const importedBooks = [book("First import", undefined, importedSeries.id), book("Second import", undefined, importedSeries.id)];
+    const imported = patch({ books: importedBooks, series: [importedSeries] });
+
+    const baseRevision = await save(actor, 0, patch({ books: [draft] }));
+    const currentRevision = await save(actor, baseRevision, patch({ books: [updatedDraft] }));
+    await assert.rejects(() => save(actor, baseRevision, imported), code("40001"));
+    assert.deepEqual(await manifest(actor), { revision: currentRevision, bookIds: [draft.id], seriesIds: [] });
+
+    const appliedRevision = await save(actor, currentRevision, imported);
+    assert.equal(appliedRevision, currentRevision + 1);
+    assert.equal(await save(actor, currentRevision, imported), appliedRevision);
+    assert.deepEqual(await document(actor, appliedRevision, "book", draft.id), updatedDraft);
+    assert.deepEqual(await document(actor, appliedRevision, "series", importedSeries.id), importedSeries);
+    const applied = await manifest(actor);
+    assert.deepEqual(new Set(applied.bookIds), new Set([draft.id, ...importedBooks.map(({ id }) => id)]));
+    assert.deepEqual(applied.seriesIds, [importedSeries.id]);
   });
 });
 
