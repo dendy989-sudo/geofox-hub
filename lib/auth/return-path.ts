@@ -3,7 +3,7 @@ export function staffReturnPath(value: unknown): "/admin" | "/apps" | "/finance"
   return value === "/apps" || value === "/finance" || value === "/taxes" ? value : "/admin";
 }
 
-const hubPaths = ["/hub", "/projects", "/admin", "/apps", "/finance", "/taxes"] as const;
+const hubPaths = ["/hub", "/hub/books", "/projects", "/admin", "/apps", "/finance", "/taxes"] as const;
 export type HubReturnPath = (typeof hubPaths)[number];
 export type EmailReturnPath = HubReturnPath | "/account/password" | "/admin/password";
 

@@ -76,6 +76,7 @@ export async function getPortalContext(): Promise<PortalContext> {
   if (projectsAccess) apps.push({ slug: "projects", name: "Projects", description: isOwner ? "Inquiries, clients, and every project in one place." : "Your projects, conversations, and files for review.", href: "/projects", icon: "layers" });
   if (staff) apps.push({ slug: "company", name: "Company workspace", description: "Your approved Geofox tools and app operations.", href: "/admin", icon: "grid" });
   if (isOwner) {
+    apps.push({ slug: "inkfox", name: "Inkfox", description: "Write books, build story worlds, and keep your series in one private studio.", href: "/hub/books", icon: "book" });
     const finance = await service.from("finance_access").select("user_id").eq("user_id", user.id).eq("active", true).maybeSingle();
     if (!finance.error && finance.data) apps.push({ slug: "personal", name: "Personal apps", description: "Your private Finance and Taxes workspaces.", href: "/apps", icon: "wallet" });
   }

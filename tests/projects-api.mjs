@@ -217,6 +217,21 @@ test("editable user metadata cannot grant owner, staff, app, or client access", 
   assert.deepEqual(context.apps, []);
 });
 
+test("Inkfox appears in the Hub only for an active Geofox owner", async () => {
+  const inkfox = context => context.apps.find(app => app.slug === "inkfox");
+  assert.equal(inkfox(await getPortalContext()), undefined);
+
+  state.tables.hub_staff = [{ user_id: USER, active: true, role: "admin" }];
+  state.staffContext = { staff: { role: "admin", displayName: "Geofox Admin" } };
+  assert.equal(inkfox(await getPortalContext()), undefined);
+
+  owner();
+  assert.equal(inkfox(await getPortalContext())?.href, "/hub/books");
+
+  state.tables.hub_staff[0].active = false;
+  assert.equal(inkfox(await getPortalContext()), undefined);
+});
+
 test("display-name control characters cannot lock a verified user out of the Hub", async () => {
   state.user.user_metadata.display_name = "\u0000  Example\n\t Client \u007f ";
   const context = await getPortalContext();

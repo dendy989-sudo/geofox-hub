@@ -1,0 +1,262 @@
+.preview {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 13px;
+  color: #26352d;
+}
+
+.scopes {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #dedfd4;
+  border-radius: 12px;
+  background: #eeede5;
+}
+
+.scopes button,
+.pagination button {
+  appearance: none;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.scopes button {
+  flex: 1;
+  min-height: 35px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  font-size: .82rem;
+  font-weight: 650;
+}
+
+.scopes button[aria-pressed="true"] {
+  border-color: #d7dfd3;
+  background: #fffdf8;
+  color: #226447;
+  box-shadow: 0 1px 2px #23352212;
+}
+
+.settings {
+  border: 1px solid #dedfd4;
+  border-radius: 10px;
+  background: #fffdf8;
+}
+
+.settings summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 10px;
+  cursor: pointer;
+  list-style: none;
+  font-size: .82rem;
+  font-weight: 650;
+}
+
+.settings summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings summary small {
+  margin-left: auto;
+  color: #58665d;
+  font-weight: 500;
+}
+
+.settings[open] summary > svg:last-child {
+  transform: rotate(180deg);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  padding: 3px 10px 11px;
+}
+
+.fields label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #49574e;
+  font-size: .74rem;
+  font-weight: 650;
+}
+
+.fields select {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 3px 5px;
+  border: 1px solid #d9ded2;
+  border-radius: 6px;
+  background: #f7f5ef;
+  color: #26352d;
+  font: inherit;
+  font-weight: 500;
+}
+
+.statistics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 20px;
+  color: #58665d;
+  font-size: .74rem;
+}
+
+.statistics strong {
+  color: #226447;
+  font-weight: 700;
+}
+
+.statistics strong + span {
+  margin-left: auto;
+}
+
+.stage {
+  position: relative;
+  width: calc(100% - 8px);
+  max-width: 480px;
+  justify-self: center;
+  overflow: clip;
+  overflow-clip-margin: 16px;
+}
+
+.sheet {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--paper-width);
+  height: var(--paper-height);
+  padding: var(--paper-margin);
+  box-sizing: border-box;
+  overflow: hidden;
+  transform: translateX(-50%) scale(var(--paper-scale));
+  transform-origin: top center;
+  background: #fffefa;
+  color: #29221b;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #a8947530, 0 10px 30px #624f3d2b;
+}
+
+.pageBody {
+  display: flow-root;
+  width: var(--paper-text-width);
+  font-family: var(--paper-font);
+  font-size: var(--paper-size);
+  font-weight: 400;
+  line-height: var(--paper-leading);
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+
+.chapterHeading {
+  margin: 0 0 1.4em;
+  padding: 1em 0 0;
+  font-family: inherit;
+  font-size: 1.65em;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: normal;
+  text-align: center;
+}
+
+.paragraph {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+.paragraph + .paragraph {
+  margin-top: .78em;
+}
+
+.folio {
+  position: absolute;
+  bottom: calc(var(--paper-margin) * .45);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #695b4c;
+  font-family: var(--paper-font);
+  font-size: calc(var(--paper-size) * .9);
+}
+
+.probe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  contain: layout style;
+}
+
+.empty {
+  display: grid;
+  min-height: 160px;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 18px;
+  border: 1px dashed #d9ded2;
+  border-radius: 12px;
+  color: #58665d;
+  text-align: center;
+}
+
+.empty p {
+  margin: 0;
+  font-size: .82rem;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  color: #58665d;
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination button {
+  display: grid;
+  width: 36px;
+  min-height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #d9ded2;
+  border-radius: 9px;
+  background: #fffdf8;
+  color: #226447;
+}
+
+.pagination button:disabled {
+  cursor: default;
+  opacity: .48;
+}
+
+.previous {
+  transform: rotate(90deg);
+}
+
+.next {
+  transform: rotate(-90deg);
+}
+
+.caption {
+  margin: 0;
+  color: #58665d;
+  font-size: .72rem;
+  line-height: 1.4;
+  text-align: center;
+}

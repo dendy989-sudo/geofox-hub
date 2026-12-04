@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Icon } from "@/components/admin/icons";
+import { InkfoxMark } from "@/components/books/inkfox-mark";
 import { PortalHeader } from "@/components/portal/portal-header";
 import { getPortalContext } from "@/lib/projects/server";
 import { HubError } from "@/lib/hub/server";
@@ -24,5 +25,45 @@ export default async function HubPage() {
   }
   if (!context) return <div className="portal-root"><PortalHeader displayName="Geofox" /><main className="portal-main"><div className="portal-welcome"><div><h1>Let’s reconnect your Hub.</h1><p role="alert">{problem}</p><div className="portal-links"><Link className="portal-button" href="/hub">Try again</Link><Link href="/login">Sign in</Link></div></div></div></main></div>;
   const firstName = context.user.displayName.split(" ")[0] || "there";
-  return <div className="portal-root"><a className="skip-link" href="#portal-content">Skip to your apps</a><PortalHeader displayName={context.user.displayName} /><main id="portal-content" className="portal-main" tabIndex={-1}><section className="portal-intro"><p className="portal-eyebrow">YOUR GEOFOX HUB</p><h1>Welcome, {firstName}.</h1><p>{context.isOwner ? "Your clients, projects, and workspaces. All in one place." : "A shared space for your projects, conversations, and the next thing we’re building together."}</p></section>{context.apps.length ? <><div className="portal-section-heading"><h2>Your apps</h2><span>{context.apps.length} available {context.apps.length === 1 ? "workspace" : "workspaces"}</span></div><div className="portal-app-grid">{context.apps.map(app => <Link key={app.slug} href={app.href} className="portal-app-card"><span className="portal-app-card-icon"><Icon name={app.icon} size={26} /></span><h3>{app.name}</h3><p>{app.description}</p><span className="portal-app-open">Open {app.name}<Icon name="external" size={15} /></span></Link>)}</div></> : <section className="portal-welcome"><span className="portal-app-card-icon"><Icon name="check" size={27} /></span><div><h2>Your account is ready.</h2><p>Your approved apps will appear here. If you’ve already connected with Geofox about a project, we’ll add your project workspace once your access is approved.</p><div className="portal-links"><Link className="portal-button" href="/#contact">Tell us about your project</Link><Link href="/hub">Check for access</Link></div></div></section>}<footer className="portal-footer"><span><Icon name="lock" size={15} />Your workspace is private to your approved account.</span><div className="portal-links"><Link href="/account/password">Account password</Link><Link href="/">Geofox website</Link></div></footer></main></div>;
+  return (
+    <div className="portal-root">
+      <a className="skip-link" href="#portal-content">Skip to your apps</a>
+      <PortalHeader displayName={context.user.displayName} />
+      <main id="portal-content" className="portal-main" tabIndex={-1}>
+        <section className="portal-intro">
+          <p className="portal-eyebrow">YOUR GEOFOX HUB</p>
+          <h1>Welcome, {firstName}.</h1>
+          <p>{context.isOwner ? "Your clients, projects, and workspaces. All in one place." : "A shared space for your projects, conversations, and the next thing we’re building together."}</p>
+        </section>
+        {context.apps.length ? (
+          <>
+            <div className="portal-section-heading"><h2>Your apps</h2><span>{context.apps.length} available {context.apps.length === 1 ? "workspace" : "workspaces"}</span></div>
+            <div className="portal-app-grid">
+              {context.apps.map(app => (
+                <Link key={app.slug} href={app.href} className="portal-app-card">
+                  {app.slug === "inkfox" ? <InkfoxMark /> : <span className="portal-app-card-icon"><Icon name={app.icon} size={26} /></span>}
+                  <h3>{app.name}</h3>
+                  <p>{app.description}</p>
+                  <span className="portal-app-open">Open {app.name}<Icon name="external" size={15} /></span>
+                </Link>
+              ))}
+            </div>
+          </>
+        ) : (
+          <section className="portal-welcome">
+            <span className="portal-app-card-icon"><Icon name="check" size={27} /></span>
+            <div>
+              <h2>Your account is ready.</h2>
+              <p>Your approved apps will appear here. If you’ve already connected with Geofox about a project, we’ll add your project workspace once your access is approved.</p>
+              <div className="portal-links"><Link className="portal-button" href="/#contact">Tell us about your project</Link><Link href="/hub">Check for access</Link></div>
+            </div>
+          </section>
+        )}
+        <footer className="portal-footer">
+          <span><Icon name="lock" size={15} />Your workspace is private to your approved account.</span>
+          <div className="portal-links"><Link href="/account/password">Account password</Link><Link href="/">Geofox website</Link></div>
+        </footer>
+      </main>
+    </div>
+  );
 }

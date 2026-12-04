@@ -1,0 +1,126 @@
+import { z } from "zod";
+
+export const entryKinds = ["plot", "character", "location", "item", "magic", "foreshadowing", "timeline"] as const;
+export type EntryKind = (typeof entryKinds)[number];
+
+export const entryMeta = {
+  plot: { title: "Plot & structure", singular: "Plot beat", icon: "route", color: "amber" },
+  character: { title: "Characters", singular: "Character", icon: "people", color: "rose" },
+  location: { title: "Locations", singular: "Location", icon: "pin", color: "mint" },
+  item: { title: "Items", singular: "Item", icon: "gem", color: "amber" },
+  magic: { title: "Magic & lore", singular: "Magic or lore entry", icon: "spark", color: "violet" },
+  foreshadowing: { title: "Foreshadowing", singular: "Foreshadowing thread", icon: "eye", color: "rose" },
+  timeline: { title: "Timeline", singular: "Event", icon: "calendar", color: "mint" },
+} satisfies Record<EntryKind, { title: string; singular: string; icon: string; color: string }>;
+
+export const chapterStatuses = ["outline", "draft", "revision", "finished"] as const;
+export const covers = ["forest", "dusk", "gold", "rose", "tide"] as const;
+export const trims = ["trade", "digest", "manuscript", "hardcover"] as const;
+export const fonts = ["garamond", "georgia", "baskerville", "palatino", "times"] as const;
+
+const id = z.uuid();
+const title = z.string().max(180);
+const summary = z.string().max(32_000);
+const detail = z.string().max(8_000);
+const formatSchema = z.object({
+  trim: z.enum(trims),
+  font: z.enum(fonts),
+  size: z.number().min(8).max(20),
+  leading: z.number().min(1).max(2.25),
+});
+const chapterSchema = z.object({
+  id,
+  title,
+  summary,
+  body: z.string().max(500_000),
+  status: z.enum(chapterStatuses),
+  date: z.string().max(180),
+  time: z.string().max(180),
+  weather: z.string().max(1_000),
+  povId: id.nullable(),
+  locationId: id.nullable(),
+  characterIds: z.array(id).max(150),
+});
+const entrySchema = z.object({
+  id,
+  kind: z.enum(entryKinds),
+  title,
+  summary,
+  fields: z.record(z.string().min(1).max(100), detail).refine((fields) => Object.keys(fields).length <= 50),
+  links: z.array(z.object({ entryId: id, bookId: id.nullable() })).max(150),
+});
+const noteSchema = z.object({ id, title, body: summary });
+const boardImageSchema = z.object({
+  id,
+  title,
+  caption: detail,
+  url: z.string().regex(/^\/api\/hub\/books\/assets\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i),
+  entryId: id.nullable(),
+});
+const bookSchema = z.object({
+  id,
+  title,
+  subtitle: title,
+  genre: title,
+  summary,
+  seriesId: id.nullable(),
+  seriesOrder: z.number().int().min(1).max(1000),
+  cover: z.enum(covers),
+  format: formatSchema,
+  chapters: z.array(chapterSchema).max(1200),
+  entries: z.array(entrySchema).max(2000),
+  notes: z.array(noteSchema).max(1000),
+  images: z.array(boardImageSchema).max(250),
+  updatedAt: z.iso.datetime(),
+});
+const seriesSchema = z.object({
+  id,
+  title,
+  summary,
+  entries: z.array(entrySchema).max(2000),
+  updatedAt: z.iso.datetime(),
+});
+
+export const LibrarySchema = z.object({
+  books: z.array(bookSchema).max(150),
+  series: z.array(seriesSchema).max(100),
+});
+
+export type Library = z.infer<typeof LibrarySchema>;
+export type Book = z.infer<typeof bookSchema>;
+export type BookFormat = z.infer<typeof formatSchema>;
+export type Chapter = z.infer<typeof chapterSchema>;
+export type StoryEntry = z.infer<typeof entrySchema>;
+export type Note = z.infer<typeof noteSchema>;
+export type BoardImage = z.infer<typeof boardImageSchema>;
+export type Series = z.infer<typeof seriesSchema>;
+
+export const emptyLibrary: Library = { books: [], series: [] };
+export const defaultFormat: BookFormat = { trim: "trade", font: "georgia", size: 11, leading: 1.45 };
+
+export function makeBook(name: string, seriesId: string | null, seriesOrder: number, cover: Book["cover"]): Book {
+  return {
+    id: crypto.randomUUID(), title: name, subtitle: "", genre: "", summary: "", seriesId, seriesOrder, cover,
+    format: { ...defaultFormat }, chapters: [], entries: [], notes: [], images: [], updatedAt: new Date().toISOString(),
+  };
+}
+
+export function makeSeries(name: string): Series {
+  return { id: crypto.randomUUID(), title: name, summary: "", entries: [], updatedAt: new Date().toISOString() };
+}
+
+export function makeChapter(position: number): Chapter {
+  return {
+    id: crypto.randomUUID(), title: `Chapter ${position}`, summary: "", body: "", status: "draft",
+    date: "", time: "", weather: "", povId: null, locationId: null, characterIds: [],
+  };
+}
+
+export function makeEntry(kind: EntryKind): StoryEntry {
+  return { id: crypto.randomUUID(), kind, title: "", summary: "", fields: {}, links: [] };
+}
+
+export function wordCount(text: string) {
+  const words = text.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu);
+  return words?.length ?? 0;
+}

@@ -1,0 +1,633 @@
+.bible {
+  --story-text: var(--ink-text, #26352d);
+  --story-muted: var(--ink-muted, #596a60);
+  --story-surface: var(--ink-surface, #fffefa);
+  --story-line: var(--ink-line, #dedfd4);
+  --story-accent: var(--ink-accent, #267353);
+  --story-accent-soft: var(--ink-accent-soft, #e6efe4);
+  --story-serif: var(--ink-font-serif, Georgia, serif);
+  container: story-bible / inline-size;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  color: var(--story-text);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  margin: 2px 0 4px;
+}
+
+.headingMark {
+  display: grid;
+  flex: 0 0 auto;
+  width: 46px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--story-symbol, var(--story-accent));
+  background: var(--story-tint, var(--story-accent-soft));
+}
+
+.bible h2,
+.paper h3,
+.empty h3,
+.sectionTitle {
+  margin: 0;
+  color: var(--story-text);
+  font-family: var(--story-serif);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.bible h2 {
+  font-size: clamp(1.8rem, 5cqi, 2.5rem);
+}
+
+.paper h3,
+.empty h3,
+.sectionTitle {
+  font-size: 1.4rem;
+}
+
+.heading p,
+.empty p,
+.muted {
+  margin: 4px 0 0;
+  color: var(--story-muted);
+  font-size: .86rem;
+  line-height: 1.55;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.metrics div {
+  display: grid;
+  gap: 5px;
+  padding: clamp(10px, 2.8cqi, 20px);
+  border-radius: 12px;
+  background: var(--story-accent-soft);
+}
+
+.metrics div:nth-child(2) {
+  background: #f2e6d4;
+}
+
+.metrics div:nth-child(3) {
+  background: #f2e4e9;
+}
+
+.metrics strong {
+  font-family: var(--story-serif);
+  font-size: clamp(1.25rem, 4cqi, 2rem);
+  font-weight: 500;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.metrics span {
+  color: #45564a;
+  font-size: .72rem;
+  line-height: 1.3;
+}
+
+.paper {
+  min-width: 0;
+  padding: clamp(14px, 3cqi, 23px);
+  border: 1px solid var(--story-line);
+  border-radius: 14px;
+  background: var(--story-surface);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.paper h3 + .fields {
+  margin-top: 16px;
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 5px;
+  color: var(--story-text);
+  font-size: .78rem;
+  font-weight: 650;
+}
+
+.fieldWide {
+  grid-column: 1 / -1;
+}
+
+.bible input,
+.bible select,
+.bible textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 9px;
+  border: 1px solid var(--story-line);
+  border-radius: 8px;
+  color: var(--story-text);
+  background: var(--story-surface);
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 400;
+  line-height: 1.42;
+}
+
+.bible textarea {
+  resize: vertical;
+}
+
+.bible input::placeholder,
+.bible textarea::placeholder {
+  color: var(--story-muted);
+}
+
+.bible :is(input, select, textarea, button):focus-visible {
+  outline: 2px solid var(--story-accent);
+  outline-offset: 2px;
+}
+
+.chapterList,
+.volumeList,
+.recordList,
+.related ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chapterList,
+.volumeList {
+  margin-top: 8px;
+}
+
+.chapterList li,
+.volumeList li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 9px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--story-line);
+}
+
+.chapterList li:last-child,
+.volumeList li:last-child {
+  padding-bottom: 2px;
+  border-bottom: 0;
+}
+
+.chapterNumber {
+  display: grid;
+  min-width: 27px;
+  height: 27px;
+  padding: 0 4px;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--story-accent-soft);
+  color: var(--story-accent);
+  font-size: .76rem;
+  font-weight: 650;
+}
+
+.chapterList h4,
+.volumeList h4,
+.related h4 {
+  margin: 0;
+  color: var(--story-text);
+  font-size: .89rem;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.chapterList p {
+  margin: 6px 0;
+  color: var(--story-text);
+  font-size: .85rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chapterList small,
+.volumeList small {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--story-muted);
+  font-size: .72rem;
+}
+
+.bible :where(button) {
+  font: inherit;
+  cursor: pointer;
+}
+
+.inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 29px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--story-accent);
+  background: transparent;
+  font-size: .77rem;
+  font-weight: 650;
+}
+
+.inline:hover,
+.linkRemove:hover {
+  background: var(--story-accent-soft);
+}
+
+.inline svg,
+.kindChip svg,
+.linkRemove svg,
+.recordButton > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.recordIcon svg,
+.delete svg {
+  width: 15px;
+  height: 15px;
+}
+
+.add svg,
+.search svg {
+  width: 17px;
+  height: 17px;
+}
+
+.seriesGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.sectionTitle {
+  margin-top: 6px;
+}
+
+.recordTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.search {
+  display: flex;
+  flex: 1 1 140px;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding-left: 10px;
+  border: 1px solid var(--story-line);
+  border-radius: 9px;
+  background: var(--story-surface);
+  color: var(--story-muted);
+}
+
+.search svg {
+  flex: 0 0 auto;
+}
+
+.search input {
+  border: 0;
+  background: transparent;
+}
+
+.search:focus-within {
+  outline: 2px solid var(--story-accent);
+  outline-offset: 2px;
+}
+
+.search input:focus-visible {
+  outline: none;
+}
+
+.seriesControls {
+  display: flex;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.seriesControls select {
+  width: auto;
+}
+
+.recordTools .add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 39px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #ffffff;
+  background: var(--story-accent);
+  font-size: .78rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.recordTools .add:hover:not(:disabled) {
+  background: #195737;
+}
+
+.recordTools .add:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.records {
+  display: grid;
+  grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.recordList {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  max-height: min(72vh, 670px);
+  overflow: auto;
+  padding: 3px;
+  margin: -3px;
+}
+
+.recordList .recordButton {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 59px;
+  padding: 8px;
+  color: var(--story-text);
+  border: 1px solid var(--story-line);
+  border-radius: 10px;
+  background: var(--story-surface);
+  text-align: left;
+}
+
+.recordList .recordButton:hover {
+  background: var(--story-tint, var(--story-accent-soft));
+}
+
+.recordList .recordButton[aria-pressed="true"] {
+  border-color: var(--story-symbol, var(--story-accent));
+  background: var(--story-tint, var(--story-accent-soft));
+}
+
+.recordIcon {
+  display: grid;
+  width: 27px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--story-symbol, var(--story-accent));
+  background: var(--story-tint, var(--story-accent-soft));
+}
+
+.recordButton > svg {
+  color: var(--story-muted);
+}
+
+.recordText {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.recordText strong,
+.recordText small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recordText strong {
+  font-size: .83rem;
+  font-weight: 650;
+}
+
+.recordText small,
+.emptyList {
+  color: var(--story-muted);
+  font-size: .74rem;
+}
+
+.emptyList {
+  padding: 10px 8px;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  min-height: 198px;
+  padding: 16px;
+  border: 1px dashed var(--story-line);
+  border-radius: 14px;
+  background: var(--story-surface);
+  text-align: center;
+}
+
+.empty .headingMark {
+  margin-bottom: 4px;
+}
+
+.empty p {
+  max-width: 34ch;
+}
+
+.editorHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+
+.kindChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--story-symbol, var(--story-accent));
+  background: var(--story-tint, var(--story-accent-soft));
+  font-size: .72rem;
+  font-weight: 700;
+}
+
+.editorHeader .delete {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  color: #8e383f;
+  background: transparent;
+  font-size: .73rem;
+}
+
+.editorHeader .delete:hover {
+  background: #f7e6e6;
+}
+
+.titleField input {
+  padding: 3px 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--story-line);
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--story-serif);
+  font-size: clamp(1.25rem, 4.4cqi, 1.9rem);
+  line-height: 1.26;
+}
+
+.related {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--story-line);
+}
+
+.related ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.related li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 3px 2px 7px;
+  border: 1px solid var(--story-line);
+  border-radius: 6px;
+  color: var(--story-muted);
+  font-size: .72rem;
+  overflow-wrap: anywhere;
+}
+
+.related .linkName {
+  padding: 0;
+  border: 0;
+  color: var(--story-accent);
+  background: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.linkName:hover {
+  text-decoration: underline;
+}
+
+.linkRemove {
+  display: grid;
+  flex-shrink: 0;
+  width: 23px;
+  aspect-ratio: 1;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: var(--story-muted);
+  background: transparent;
+}
+
+.bible [data-kind="plot"],
+.bible [data-kind="item"] {
+  --story-symbol: #8a512a;
+  --story-tint: #f4e7d3;
+}
+
+.bible [data-kind="character"],
+.bible [data-kind="foreshadowing"] {
+  --story-symbol: #8b455b;
+  --story-tint: #f4e3e9;
+}
+
+.bible [data-kind="magic"],
+.bible [data-kind="series"] {
+  --story-symbol: #65448c;
+  --story-tint: #eee7f5;
+}
+
+.bible [data-kind="timeline"],
+.bible [data-kind="location"] {
+  --story-symbol: #3a6366;
+  --story-tint: #e1edef;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@container story-bible (max-width: 550px) {
+  .records,
+  .seriesGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recordList {
+    max-height: 212px;
+  }
+}
+
+@media (max-width: 600px) {
+  .bible :not(.titleField) > :is(input, select, textarea) {
+    font-size: max(1rem, 16px);
+  }
+}
+
+@container story-bible (max-width: 330px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .seriesControls {
+    flex-wrap: wrap;
+  }
+}

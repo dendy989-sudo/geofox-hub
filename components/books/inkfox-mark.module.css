@@ -1,0 +1,65 @@
+.mark {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  flex: none;
+  border-radius: 27%;
+  background: radial-gradient(ellipse at 8% 110%, #e361a0, transparent 65%), linear-gradient(145deg, #563398, #302064 74%);
+  box-shadow: inset 0 0 0 1px #ffffff35, 0 3px 9px #40275928;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.book {
+  position: absolute;
+  inset: 50% 14% 19%;
+  background: #fff0ce;
+  clip-path: polygon(0 0, 46% 41%, 50% 58%, 54% 41%, 100% 0, 93% 53%, 53% 100%, 47% 100%, 7% 53%);
+}
+
+.leftPage,
+.rightPage {
+  position: absolute;
+  top: 22%;
+  width: 36%;
+  height: 49%;
+  clip-path: polygon(1% 0, 37% 23%, 92% 40%, 100% 90%, 64% 76%, 12% 69%);
+}
+
+.leftPage {
+  left: 14%;
+  background: linear-gradient(150deg, #ff9a7c 8%, #fd557f 85%);
+}
+
+.rightPage {
+  right: 14%;
+  transform: scaleX(-1);
+  background: linear-gradient(150deg, #ffd57e 8%, #ff855d 85%);
+}
+
+.eye {
+  position: absolute;
+  top: 50%;
+  left: 31%;
+  width: 8%;
+  height: 4%;
+  border-radius: 100% 100% 0 0;
+  background: #4d285e;
+  transform: rotate(15deg);
+}
+
+.rightEye {
+  right: 31%;
+  left: auto;
+  transform: rotate(-15deg);
+}
+
+.spark {
+  position: absolute;
+  top: 15%;
+  left: 45%;
+  width: 12%;
+  aspect-ratio: 1;
+  background: #e8c7fc;
+  clip-path: polygon(50% 0, 64% 37%, 100% 50%, 64% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+}
