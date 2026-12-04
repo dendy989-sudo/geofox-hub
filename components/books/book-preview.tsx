@@ -10,7 +10,7 @@ import { InteriorControls, fontOptions } from "./interior-controls";
 import { BookOrnament } from "./book-ornaments";
 import styles from "./book-preview.module.css";
 
-type PageParagraph = { text: string; indent: boolean; scene: boolean };
+type PageParagraph = { text: string; indent: boolean; scene: boolean; dropCap: boolean };
 type PreviewPage = {
   chapterId: string;
   title?: string;
@@ -74,6 +74,7 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
     if (probe.getBoundingClientRect().height > bodyHeight + .01) page.overflow = true;
 
     let opening = true;
+    let chapterOpening = true;
     for (const item of prepareParagraphs(chapter.body, design.autoFormat)) {
       const paragraph = item.scene && design.sceneBreaks !== "original" ? (design.sceneBreaks === "diamond" ? "◇" : "✦  ✦  ✦") : item.text;
       const boundaries = Array.from(paragraph.matchAll(/[^ \t\n]+[ \t\n]*|[ \t\n]+/gu), match => match.index + match[0].length);
@@ -85,6 +86,8 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
         candidate.className = styles.paragraph;
         candidate.dir = "auto";
         const indent = !item.scene && start === 0 && (!opening || design.openingIndent);
+        const dropCap = chapterOpening && !item.scene && start === 0;
+        candidate.dataset.dropCap = String(dropCap);
         candidate.dataset.indent = String(indent);
         candidate.dataset.scene = String(item.scene);
         probe.append(candidate);
@@ -111,7 +114,8 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
         }
         if (end > start) {
           candidate.textContent = paragraph.slice(start, end);
-          page.text.push({ text: candidate.textContent, indent, scene: item.scene });
+          page.text.push({ text: candidate.textContent, indent, scene: item.scene, dropCap });
+          if (!item.scene) chapterOpening = false;
           start = end;
         } else candidate.remove();
         if (start < paragraph.length) {
@@ -139,6 +143,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
   const [scope, setScope] = useState<"chapter" | "book">("chapter");
   const [display, setDisplay] = useState<"spread" | "single">("spread");
   const [fit, setFit] = useState<"screen" | "width">("screen");
+  const [focus, setFocus] = useState(true);
   const [includeOutlines, setIncludeOutlines] = useState(false);
   const [previewChapterId, setPreviewChapterId] = useState<string | undefined>();
   const [dimensions, setDimensions] = useState({ width: 660, height: 400 });
@@ -163,8 +168,8 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
     function measure() {
       if (!node) return;
       const width = Math.max(1, node.clientWidth);
-      const top = node.getBoundingClientRect().top + window.scrollY;
-      const height = Math.max(120, window.innerHeight - top - 34);
+      const top = node.getBoundingClientRect().top;
+      const height = Math.max(120, window.innerHeight - Math.max(0, top) - 24);
       setDimensions(old => old.width === width && old.height === height ? old : { width, height });
     }
     const observer = new ResizeObserver(measure);
@@ -173,7 +178,14 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
     window.addEventListener("resize", measure);
     measure();
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
-  }, []);
+  }, [focus]);
+
+  useEffect(() => {
+    if (!focus) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setFocus(false); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [focus]);
 
   useEffect(() => {
     const node = probe.current;
@@ -261,14 +273,14 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
             {art && hasHeadingArt(art) && <div className={styles.headingOrnament}><BookOrnament motif={art.motif}/></div>}
             {art?.hint.trim() && <p className={styles.chapterHint} dir="auto">{art.hint.trim()}</p>}
           </>}
-          {item.text.map((paragraph, index) => <p key={index} className={styles.paragraph} data-indent={paragraph.indent} data-scene={paragraph.scene} dir="auto">{paragraph.text}</p>)}
+          {item.text.map((paragraph, index) => <p key={index} className={styles.paragraph} data-indent={paragraph.indent} data-scene={paragraph.scene} data-drop-cap={paragraph.dropCap} dir="auto">{paragraph.text}</p>)}
         </div>
         <span className={styles.folio} aria-hidden="true">{item.number}</span>
       </>}
     </article>;
   }
 
-  return <section aria-label="Manuscript layout" className={styles.preview} style={pageStyles}>
+  return <section aria-label="Manuscript layout" className={styles.preview} data-focus={focus} style={pageStyles}>
     <div className={styles.designLayout}>
       <section className={styles.viewer} aria-label="Reading room" onKeyDown={event => {
         if (event.target !== event.currentTarget) return;
@@ -278,7 +290,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
         <div className={styles.readerToolbar} ref={toolbar}>
           <div className={styles.readerHead}>
             <div><span className={styles.eyebrow}>Reading room</span><h2>{book.title || "Book preview"}</h2></div>
-            <span className={styles.trimLabel}>{trim.width} × {trim.height} in · {Math.round(scale * 100)}%</span>
+            <div className={styles.readerHeadActions}><span className={styles.trimLabel}>{trim.width} × {trim.height} in · {Math.round(scale * 100)}%</span><button type="button" className={styles.focusButton} aria-pressed={focus} onClick={()=>setFocus(value=>!value)}>{focus ? "Exit expanded view" : "Expand preview"}</button></div>
           </div>
           <div className={styles.readerControls}>
             <label><span className={styles.srOnly}>Preview scope</span><select value={scope} onChange={event=>setScope(event.target.value as typeof scope)}><option value="chapter">Current chapter</option><option value="book">Whole book</option></select></label>
