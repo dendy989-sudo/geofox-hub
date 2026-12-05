@@ -337,3 +337,22 @@
 .bookGrid[data-preview=true] .panel { position:static; inset:auto; align-self:start; z-index:auto; width:100%; min-width:0; max-height:none; min-height:calc(100dvh - 120px); overflow:visible; background:#eeeaf1; border:0; border-radius:0; box-shadow:none; }
 .bookGrid[data-preview=true] .panelHeader { position:static; background:#f8f6f8; border-bottom:1px solid #ded8e3; padding:12px clamp(12px,3vw,30px); }
 @media(max-width:760px) { .sidebar[data-open=true] { background:linear-gradient(165deg,#30293e,#292837); border-color:#40384e; box-shadow:6px 18px 40px #25253448; } .bookGrid[data-preview=true] .panel { min-height:calc(100dvh - 105px); } }
+
+/* Manuscript-first workspace: compact horizontal controls above a continuous draft. */
+.chapterWorkspace { width:100%; max-width:none; gap:12px; }
+.chapterWorkspace .chapterHeader { display:grid; grid-template-columns:minmax(0,1fr); align-items:center; }
+.chapterWorkspace .chapterNav { padding:8px 14px; gap:7px; }
+.chapterWorkspace .chapterIdentity { padding:10px 15px 5px; align-items:center; }
+.chapterWorkspace .chapterIdentity .chapterTitle { font-size:clamp(20px,2.3vw,28px); }
+.chapterWorkspace .chapterMeta { padding:0 15px 8px; gap:6px 14px; }
+.chapterWorkspace .chapterTabs { padding:0 10px; }
+.chapterWorkspace .chapterTabs button { padding:9px 10px; }
+.chapterWorkspace .manuscript { width:100%; max-width:none; margin:0; min-width:0; }
+.chapterWorkspace .paper { padding:clamp(18px,3vw,40px) clamp(16px,4vw,58px); }
+.chapterWorkspace .chapterBody { display:block; box-sizing:border-box; width:100%; min-height:65vh; font-size:18px; line-height:1.85; white-space:pre-wrap; overflow-wrap:break-word; tab-size:4; resize:none; }
+@supports (field-sizing:content) { .chapterWorkspace .chapterBody { field-sizing:content; overflow:hidden; } }
+@supports not (field-sizing:content) { .chapterWorkspace .chapterBody { resize:vertical; overflow:auto; } }
+.chapterWorkspace .draftReading { font:400 18px/1.85 var(--ink-font-serif); color:#302c3b; white-space:pre-wrap; overflow-wrap:break-word; min-height:65vh; }
+.chapterWorkspace .draftReading p { margin:0 0 1em; }
+.chapterWorkspace .draftReading p:last-child { margin-bottom:0; }
+.chapterWorkspace .documentToolbar { border-bottom:1px solid var(--ink-line); justify-content:flex-end; }
