@@ -256,7 +256,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
 
   const printChapterPages = pages.filter(item => item.chapterId === artworkChapter?.id && !item.blank);
   const printSource = useRef<HTMLDivElement>(null);
-  async function printChapter() {
+  async function printChapter(size: "book" | "letter") {
     if (!ready || !printSource.current || !printChapterPages.length) return;
     const frame = document.createElement("iframe");
     frame.title = "Print chapter";
@@ -278,10 +278,11 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
         doc.head.append(clone);
       });
     });
+    const letter = size === "letter";
     const css = doc.createElement("style");
-    css.textContent = `@page { size: ${trim.width}in ${trim.height}in; margin:0; }
+    css.textContent = `@page { size: ${letter ? 8.5 : trim.width}in ${letter ? 11 : trim.height}in; margin:0; }
       html,body { margin:0!important; padding:0!important; background:white!important; }
-      .${styles.sheet} { display:block!important; margin:0!important; box-shadow:none!important; border-radius:0!important; break-after:page; page-break-after:always; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+      .${styles.sheet} { display:block!important; margin:0!important; box-shadow:none!important; background:white!important; border-radius:0!important; break-after:page; page-break-after:always; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
       .${styles.sheet}:last-child { break-after:auto; page-break-after:auto; }`;
     doc.head.append(css);
     const content = printSource.current.cloneNode(true) as HTMLDivElement;
@@ -290,6 +291,55 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
     doc.body.append(content);
     await Promise.all(stylesReady);
     await doc.fonts.ready;
+    if (letter && artworkChapter) {
+      const width = 8.5 * 96, height = 11 * 96, margin = 0.75 * 96;
+      const letterDesign = {...design, marginTop:.75, marginBottom:.75, marginInside:.75, marginOutside:.75, rectoStart:false};
+      const vars = {"--paper-width":width+"px","--paper-height":height+"px","--paper-text-width":(width-2*margin)+"px","--margin-top":margin+"px","--margin-bottom":margin+"px","--margin-inside":margin+"px","--margin-outside":margin+"px","--chapter-drop":(height*design.chapterDrop)+"px","--paper-color":"white"};
+      Object.entries(vars).forEach(([key,value])=>content.style.setProperty(key,value));
+      const measurement = doc.createElement("div");
+      measurement.className = styles.pageBody+" "+styles.probe;
+      content.append(measurement);
+      const letterPages = Array.from(paginate([artworkChapter],measurement,height-2*margin,letterDesign,includeOutlines));
+      measurement.remove();
+      const template = content.querySelector("article");
+      if (template) {
+        const originalHeading = template.querySelector("."+styles.chapterHeading);
+        const originalOrnament = template.querySelector("."+styles.headingOrnament);
+        const originalHint = template.querySelector("."+styles.chapterHint);
+        const originals = Array.from(content.querySelectorAll("article"));
+        const output = letterPages.map((item,index)=>{
+          const source = originals[index===0?0:Math.min(1,originals.length-1)] ?? template;
+          const sheet = source.cloneNode(true) as HTMLElement;
+          sheet.dataset.side = index%2===0?"right":"left";
+          sheet.setAttribute("aria-label","Book page "+(index+1));
+          const body = sheet.querySelector("."+styles.pageBody);
+          if (body) {
+            body.replaceChildren();
+            if(index===0) {
+              if(originalHeading)body.append(originalHeading.cloneNode(true));
+              if(originalOrnament)body.append(originalOrnament.cloneNode(true));
+              if(originalHint)body.append(originalHint.cloneNode(true));
+            } else if (!item.art?.everyPage) {
+              sheet.querySelectorAll("."+styles.watermark+",."+styles.cornerTop+",."+styles.cornerBottom).forEach(node=>node.remove());
+            }
+            item.text.forEach(paragraph=>{
+              const p=doc.createElement("p");
+              p.className=styles.paragraph;
+              p.dir="auto";
+              p.dataset.indent=String(paragraph.indent);
+              p.dataset.scene=String(paragraph.scene);
+              p.dataset.dropCap=String(paragraph.dropCap);
+              p.textContent=paragraph.text;
+              body.append(p);
+            });
+          }
+          const folio=sheet.querySelector("."+styles.folio);
+          if(folio)folio.textContent=String(index+1);
+          return sheet;
+        });
+        content.replaceChildren(...output);
+      }
+    }
     win.addEventListener("afterprint", () => frame.remove(), {once:true});
     win.focus();
     win.print();
@@ -331,7 +381,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
         <div className={styles.readerToolbar} ref={toolbar}>
           <div className={styles.readerHead}>
             <div><span className={styles.eyebrow}>Reading room</span><h2>{book.title || "Book preview"}</h2></div>
-            <div className={styles.readerHeadActions}><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter()}>Print chapter</button><span className={styles.trimLabel}>{trim.width} × {trim.height} in · {Math.round(scale * 100)}%</span><button type="button" className={styles.focusButton} aria-pressed={focus} onClick={()=>setFocus(value=>!value)}>{focus ? "Exit expanded view" : "Expand preview"}</button></div>
+            <div className={styles.readerHeadActions}><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("book")}>Print book size</button><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("letter")}>Print full page</button><span className={styles.trimLabel}>{trim.width} × {trim.height} in · {Math.round(scale * 100)}%</span><button type="button" className={styles.focusButton} aria-pressed={focus} onClick={()=>setFocus(value=>!value)}>{focus ? "Exit expanded view" : "Expand preview"}</button></div>
           </div>
           <div className={styles.readerControls}>
             <label><span className={styles.srOnly}>Preview scope</span><select value={scope} onChange={event=>setScope(event.target.value as typeof scope)}><option value="chapter">Current chapter</option><option value="book">Whole book</option></select></label>
