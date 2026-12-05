@@ -323,7 +323,7 @@ export default function InkfoxWorkspace() {
           <div className={styles.bookGrid} data-panel={Boolean(panel && panel !== "preview")} data-preview={panel === "preview"}>
             <div className={styles.working}>
               {view === "manuscript"
-                ? <Manuscript book={book} chapter={chapter} series={series} mode={chapterMode} onMode={setChapterMode} onPlanner={() => setView("planner")} onAdd={addChapter} onChange={changeChapter} onSelect={id => openChapter(id, chapterMode)} onMove={moveChapter} onRemove={confirmRemoveChapter} />
+                ? <Manuscript key={chapter?.id??book.id} book={book} chapter={chapter} series={series} mode={chapterMode} onMode={setChapterMode} onPlanner={() => setView("planner")} onAdd={addChapter} onChange={changeChapter} onSelect={id => openChapter(id, chapterMode)} onMove={moveChapter} onRemove={confirmRemoveChapter} />
                 : view === "planner" || view === "decisions" ? <ChapterPlanner key={book.id + "/" + view} book={book} onOpen={openChapter} onAdd={() => addChapter("chapter")} initialFilter={view === "decisions" ? "decisions" : "all"} />
                 : view === "storyflow" ? <StoryFlow key={book.id} book={book} series={series} onOpen={openStoryboard} onChapterChange={changeChapter} />
                 : view === "storyboard" ? <ChapterUnfolding key={chapter?.id ?? book.id} book={book} chapter={chapter} series={series} onSelect={openStoryboard} onBack={() => {setCurrentView("storyflow");setPanel(null);}} onChange={changeChapter} onOpen={openChapter} />
@@ -335,6 +335,7 @@ export default function InkfoxWorkspace() {
               {panel && <header className={styles.panelHeader}>
                 <span className={styles.panelIcon}><Icon name={tools.find(tool => tool.id === panel)?.icon ?? "note"} /></span>
                 <h2>{tools.find(tool => tool.id === panel)?.label}</h2>
+                {panel === "vision" && <button type="button" className={styles.iconButton} aria-label="Add an image" title="Add an image" disabled={book.images.length >= 250} onClick={()=>document.getElementById("inkfox-vision-upload")?.click()}><Icon name="plus" /></button>}
                 <button className={styles.iconButton} type="button" onClick={() => setPanel(null)} aria-label="Close writing panel"><Icon name="close" /></button>
               </header>}
               {panel === "preview" && <BookPreview book={book} activeChapterId={chapter?.id} format={book.format} onFormatChange={format => updateBook({ ...book, format })} />}
