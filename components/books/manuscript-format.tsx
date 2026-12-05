@@ -31,7 +31,7 @@ export function ManuscriptFormat({chapter,onChange}:{chapter:Chapter;onChange:(c
   const old=chapter.textStyles??[];
   const remove=kind==="clear"||old.some(x=>x.kind===kind&&x.start<=start&&x.end>=end);
   const next=old.flatMap(x=>{if((kind!=="clear"&&x.kind!==kind)||x.end<=start||x.start>=end)return [x];return [...(x.start<start?[{...x,end:start}]:[]),...(x.end>end?[{...x,start:end}]:[])];});
-  if(!remove&&kind!=="clear")next.push({start,end,kind});
+  if(kind!=="clear"&&!remove)next.push({start,end,kind});
   if(next.length<=10000)onChange({...chapter,textStyles:next});
  }
  function input(){
