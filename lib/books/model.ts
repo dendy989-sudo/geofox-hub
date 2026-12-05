@@ -103,6 +103,7 @@ const chapterSchema = z.object({
   revisionStatus: z.enum(["finalized","redo","work","good"]).optional(),
   plotBeats: z.record(z.string().max(100), z.string().max(8000)).optional(),
   body: z.string().max(500_000),
+  textStyles: z.array(z.object({start:z.number().int().min(0).max(500000),end:z.number().int().min(0).max(500000),kind:z.enum(["bold","italic","underline","message"])})).max(10000).optional(),
   status: z.enum(chapterStatuses),
   date: z.string().max(180),
   time: z.string().max(180),
