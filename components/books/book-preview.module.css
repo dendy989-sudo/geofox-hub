@@ -118,3 +118,8 @@
 .preview[data-focus=true] .readerHead .eyebrow { display:none; }
 .focusButton { font:inherit; font-size:11px; color:var(--read-accent); background:var(--read-surface); border:1px solid var(--read-line); border-radius:7px; padding:6px 9px; cursor:pointer; white-space:nowrap; }
 .readerHeadActions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+
+/* Traditional verso/recto running heads, in the existing top margin. */
+.runningHeader { position:absolute; z-index:1; top:calc(var(--margin-top) * .42); transform:translateY(-50%); width:var(--paper-text-width); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-family:var(--paper-font); font-size:min(calc(var(--paper-size) * .72),calc(var(--margin-top) * .26)); line-height:1.15; letter-spacing:.075em; color:#514b45; font-variant:small-caps; }
+.sheet[data-side=left] .runningHeader { left:var(--margin-outside); }
+.sheet[data-side=right] .runningHeader { left:var(--margin-inside); }
