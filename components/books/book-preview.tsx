@@ -421,10 +421,48 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
   }
 
   return <section aria-label="Manuscript layout" className={styles.preview} data-focus={focus} data-editing={editing} data-tool={tool??"none"} style={pageStyles}>
-    <div className={styles.previewActions} aria-label="Preview workspace tools">
-      <button type="button" className={styles.focusButton} aria-pressed={editing} disabled={!artworkChapter} onClick={toggleEditing}>{editing?"Hide editor":"Edit manuscript"}</button>
-      {([["notes","Notes"],["vision","Vision board"],["assistant","AI assistant"],["design","Book design"]] as const).map(([id,label])=><button key={id} type="button" className={styles.focusButton} aria-pressed={tool===id} onClick={()=>toggleTool(id)}>{label}</button>)}
-      <button type="button" className={styles.focusButton} onClick={onClose}>Close preview</button>
+    <div className={styles.compactToolbar} ref={toolbar} aria-label="Book preview controls">
+      <div className={styles.toolbarGroup} aria-label="Writing tools">
+        <button type="button" className={styles.toolbarButton} aria-pressed={editing} disabled={!artworkChapter} title={editing?"Hide manuscript editor":"Edit manuscript"} aria-label={editing?"Hide manuscript editor":"Edit manuscript"} onClick={toggleEditing}><Icon name="edit" size={16}/><span>Edit</span></button>
+        {([["notes","Notes","checklist"],["vision","Vision board","image"],["assistant","AI assistant","bolt"],["design","Book design","settings"]] as const).map(([id,label,icon])=><button key={id} type="button" className={styles.toolbarButton} aria-pressed={tool===id} title={label} aria-label={label} onClick={()=>toggleTool(id)}><Icon name={icon} size={16}/><span>{id==="vision"?"Vision":id==="assistant"?"AI":id==="design"?"Design":label}</span></button>)}
+      </div>
+      <div className={styles.toolbarGroup} data-group="chapter">
+        <select className={styles.compactChapter} aria-label="Choose preview chapter or whole book" title="Choose chapter or whole book" value={scope==="book"?"__book__":chapter?.id??""} onChange={event=>{const value=event.target.value;if(value==="__book__"){setScope("book");}else{setPreviewChapterId(value);setScope("chapter");}}}>
+          <option value="__book__" disabled={editing}>Whole book</option>
+          {!chapters.length&&<option value="">No chapters</option>}
+          {chapters.map((item,index)=><option key={item.id} value={item.id}>{sectionLabel(chapters,index)}{item.title&&item.title!==sectionLabel(chapters,index)?" · "+item.title:""}</option>)}
+        </select>
+        <div className={styles.compactPagination} aria-label="Preview pages">
+          <button type="button" className={styles.toolbarButton} aria-label={spread?"Previous spread":"Previous page"} title="Previous" disabled={!ready||pageWindow.previous<0} onClick={()=>go(pageWindow.previous)}><Icon name="chevron" size={15} className={styles.previous}/></button>
+          <span aria-live="polite" title={ready?pageLabel:"Laying out pages…"}>{ready?pageLabel.replace(/^Pages? /,""):"…"}</span>
+          <button type="button" className={styles.toolbarButton} aria-label={spread?"Next spread":"Next page"} title="Next" disabled={!ready||pageWindow.next<0} onClick={()=>go(pageWindow.next)}><Icon name="chevron" size={15} className={styles.next}/></button>
+        </div>
+      </div>
+      <div className={styles.toolbarGroup} data-group="zoom">
+        <button type="button" className={styles.toolbarButton} aria-label="Zoom out" title="Zoom out" disabled={zoomPercent<=zoomMin} onClick={()=>setManualZoom(Math.max(zoomMin,zoomPercent-5))}>−</button>
+        <input className={styles.compactSlider} type="range" min={zoomMin} max={150} step={1} value={zoomPercent} aria-label="Book preview zoom percentage" onChange={event=>setManualZoom(Number(event.target.value))}/>
+        <button type="button" className={styles.toolbarButton} aria-label="Zoom in" title="Zoom in" disabled={zoomPercent>=150} onClick={()=>setManualZoom(Math.min(150,zoomPercent+5))}>+</button>
+        <output className={styles.compactPercent}>{zoomPercent}%</output>
+        <button type="button" className={styles.toolbarButton} title="Fit pages to screen" aria-label="Fit pages to screen" aria-pressed={manualZoom===null&&fit==="screen"} onClick={()=>{setManualZoom(null);setFit("screen");}}>Fit</button>
+      </div>
+      <div className={styles.toolbarGroup} data-group="utilities">
+        <details className={styles.toolbarMenu}>
+          <summary className={styles.toolbarButton} title="View settings" aria-label="View settings"><Icon name="columns" size={16}/><Icon name="chevron" size={10}/></summary>
+          <div className={styles.toolbarPopover}>
+            <strong>View settings</strong>
+            <label>Page layout<select value={display} onChange={event=>setDisplay(event.target.value as typeof display)}><option value="spread">Facing pages</option><option value="single">Single page</option></select></label>
+            <label>Zoom mode<select value={manualZoom===null?fit:"custom"} onChange={event=>{if(event.target.value==="custom")setManualZoom(zoomPercent);else{setManualZoom(null);setFit(event.target.value as typeof fit);}}}><option value="screen">Fit page</option><option value="width">Fit width</option><option value="custom">Custom</option></select></label>
+            <label className={styles.menuCheck}><input type="checkbox" checked={includeOutlines} onChange={event=>setIncludeOutlines(event.target.checked)}/> Include outline pages</label>
+            <small>Book size: {trim.width} × {trim.height} in</small>
+            <button type="button" className={styles.toolbarMenuAction} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");if(focus){setEditing(false);setTool(null);}setFocus(value=>!value);}}>{focus?"Exit expanded view":"Expand preview"}</button>
+          </div>
+        </details>
+        <details className={styles.toolbarMenu}>
+          <summary className={styles.toolbarButton} title="Print chapter" aria-label="Print chapter"><Icon name="printer" size={16}/><Icon name="chevron" size={10}/></summary>
+          <div className={styles.toolbarPopover}><strong>Print chapter</strong><button type="button" className={styles.toolbarMenuAction} disabled={!ready||!printChapterPages.length} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");void printChapter("book");}}>Book size</button><button type="button" className={styles.toolbarMenuAction} disabled={!ready||!printChapterPages.length} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");void printChapter("letter");}}>Full page (US Letter)</button></div>
+        </details>
+        <button type="button" className={styles.toolbarButton} title="Close preview" aria-label="Close preview" onClick={onClose}><Icon name="close" size={18}/></button>
+      </div>
     </div>
     <div className={styles.designLayout}>
       {editing && artworkChapter && <aside className={styles.liveEditor} aria-label="Live manuscript editor"><header className={styles.sideHead}><div><strong>{artworkChapter.title || "Chapter"}</strong><small>Live manuscript · changes update preview</small></div><button type="button" className={styles.focusButton} onClick={()=>setEditing(false)}>Close</button></header><div className={styles.editSurface}><ManuscriptFormat key={artworkChapter.id} chapter={artworkChapter} onChange={onChapterChange}/></div></aside>}
@@ -435,35 +473,11 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
         if (event.key === "ArrowLeft") { event.preventDefault(); go(pageWindow.previous); }
         if (event.key === "ArrowRight") { event.preventDefault(); go(pageWindow.next); }
       }} tabIndex={0}>
-        <div className={styles.readerToolbar} ref={toolbar}>
-          <div className={styles.readerHead}>
-            <div><span className={styles.eyebrow}>Reading room</span><h2>{book.title || "Book preview"}</h2></div>
-            <div className={styles.readerHeadActions}><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("book")}>Print book size</button><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("letter")}>Print full page</button><span className={styles.trimLabel}>{trim.width} × {trim.height} in</span><button type="button" className={styles.focusButton} aria-pressed={focus} onClick={()=>{if(focus){setEditing(false);setTool(null);}setFocus(value=>!value);}}>{focus ? "Exit expanded view" : "Expand preview"}</button></div>
-          </div>
-          <div className={styles.readerControls}>
-            <label><span className={styles.srOnly}>Preview scope</span><select value={scope} disabled={editing} onChange={event=>setScope(event.target.value as typeof scope)}><option value="chapter">Current chapter</option><option value="book">Whole book</option></select></label>
-            {scope === "chapter" && chapter && <label className={styles.chapterSelect}><span className={styles.srOnly}>Preview chapter</span><select value={chapter.id} onChange={event=>setPreviewChapterId(event.target.value)}>{chapters.map((item,index)=><option key={item.id} value={item.id}>{sectionLabel(chapters,index)}{item.title && item.title!==sectionLabel(chapters,index)?" · "+item.title:""}</option>)}</select></label>}
-            <label><span className={styles.srOnly}>Page view</span><select value={display} onChange={event=>setDisplay(event.target.value as typeof display)}><option value="spread">Facing pages</option><option value="single">Single page</option></select></label>
-
-
-          </div>
-          <div className={styles.readerStatus}>
-            <label className={styles.outlineToggle}><input type="checkbox" checked={includeOutlines} onChange={event=>setIncludeOutlines(event.target.checked)}/> Outline pages</label>
-            <div className={styles.pagination} aria-label="Preview pages">
-              <button type="button" aria-label={spread?"Previous spread":"Previous page"} disabled={!ready || pageWindow.previous < 0} onClick={()=>go(pageWindow.previous)}><Icon name="chevron" size={15} className={styles.previous}/></button>
-              <span aria-live="polite">{ready?pageLabel:"Laying out pages…"}</span>
-              <button type="button" aria-label={spread?"Next spread":"Next page"} disabled={!ready || pageWindow.next < 0} onClick={()=>go(pageWindow.next)}><Icon name="chevron" size={15} className={styles.next}/></button>
-            </div>
-            <div className={styles.zoomControl} aria-label="Preview zoom"><button type="button" className={styles.zoomStep} aria-label="Zoom out" disabled={zoomPercent<=zoomMin} onClick={()=>setManualZoom(Math.max(zoomMin,zoomPercent-5))}>−</button><input type="range" min={zoomMin} max={150} step={1} value={zoomPercent} aria-label="Book preview zoom percentage" onChange={event=>setManualZoom(Number(event.target.value))}/><button type="button" className={styles.zoomStep} aria-label="Zoom in" disabled={zoomPercent>=150} onClick={()=>setManualZoom(Math.min(150,zoomPercent+5))}>+</button><output>{zoomPercent}%</output><select className={styles.zoomMode} aria-label="Preview size mode" value={manualZoom===null?fit:"custom"} onChange={event=>{if(event.target.value==="custom")setManualZoom(zoomPercent);else{setManualZoom(null);setFit(event.target.value as typeof fit);}}}><option value="screen">Fit page</option><option value="width">Fit width</option><option value="custom">Custom</option></select></div>
-          </div>
-        </div>
         <div className={styles.stage} data-display={display} ref={stage} tabIndex={0} aria-label="Scrollable book pages" aria-busy={chapters.length > 0 && !ready}>
           {page ? <div className={styles.canvasSpace}><div className={styles.zoomCanvas} style={{width:spreadWidth*scale,height:pageHeight*scale}}><div className={styles.spread} data-display={display}>{spread?<>{renderPage(leftPage,"left")}{renderPage(rightPage,"right")}</>:renderPage(page,"single")}</div></div></div>
             : <div className={styles.empty}><Icon name="book" size={30}/><p>{!ready?"Laying out your pages…":scope==="chapter"&&chapter&&!chapter.body.trim()?"This chapter is an outline. Turn on Outline pages to design its opening.":"No written pages yet. Add manuscript text or turn on Outline pages."}</p></div>}
         </div>
-        <div className={styles.readerFoot}>
-          {openingWarning ? <span role="alert" className={styles.layoutWarning}>One or more chapter openings are too tall. Reduce title size, top spacing, hint length or margins.</span> : <span>Estimated print layout · settings do not change your prose.</span>}
-        </div>
+        {openingWarning && <div className={styles.readerFoot}><span role="alert" className={styles.layoutWarning}>One or more chapter openings are too tall. Reduce title size, top spacing, hint length or margins.</span></div>}
       </section>
       {tool === "design" || (!focus && !editing && !tool) ? <InteriorControls format={format} design={design} chapter={artworkChapter} onChange={onFormatChange}/> : null}
       {tool && tool !== "design" && <aside className={styles.liveTools} aria-label={tool}><header className={styles.sideHead}><strong>{tool==="vision"?"Vision board":tool==="assistant"?"AI assistant":"Notes"}</strong>{tool==="vision"&&<button type="button" className={styles.focusButton} aria-label="Add an image" title="Add an image" disabled={book.images.length>=250} onClick={()=>document.getElementById("inkfox-vision-upload")?.click()}>+</button>}<button type="button" className={styles.focusButton} onClick={()=>setTool(null)}>Close</button></header>{renderTools(tool,artworkChapter?.id)}</aside>}
