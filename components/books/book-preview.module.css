@@ -108,7 +108,7 @@
 
 /* Keep the opening initial in the same layout context in the probe and on paper. */
 .paragraph[data-drop-cap=true] { display:flow-root; text-indent:0; }
-.paragraph[data-drop-cap=true]::first-letter { float:left; font-family:var(--heading-font); font-size:3.15em; font-weight:600; line-height:.82; margin:.07em .12em 0 0; }
+.paragraph[data-drop-cap=true]::first-letter { float:left; font-family:var(--heading-font); font-size:2.45em; font-weight:600; line-height:.82; margin:0 .12em 0 0; }
 .preview[data-focus=true] { position:fixed; inset:0; z-index:1000; max-width:none; overflow:auto; background:var(--read-soft); padding:10px 18px; }
 .preview[data-focus=true] .designLayout { grid-template-columns:minmax(0,1fr); }
 .preview[data-focus=true] .designer { display:none; }
