@@ -366,3 +366,5 @@
 .chapterWorkspace .documentToolbar button[aria-pressed=true] { background:#eae6f0; color:#5c5277; }
 
 .formatBar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:0 0 12px;margin-bottom:18px;border-bottom:1px solid #ded8e3}.formatBar button{border:1px solid #ded8e3;background:#fffefa;color:#51465e;border-radius:5px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer}.formatBar button:disabled{opacity:.45;cursor:default}.formatBar button[data-format=bold]{font-weight:800}.formatBar button[data-format=italic]{font-style:italic}.formatBar button[data-format=underline]{text-decoration:underline}.formatBar small{color:#716a7a;font-size:11px;margin-left:5px}.richDraft{min-height:65vh;white-space:pre-wrap;overflow-wrap:break-word;font:400 18px/1.85 var(--ink-font-serif);color:#302c3b;outline:none;tab-size:4}.richDraft:empty:before{content:"Begin your chapter…";color:#8f879b;pointer-events:none}
+
+.chapterWorkspace .formatBar{position:sticky;top:0;z-index:12;background:#fffefa;padding:9px 10px;margin:0 -10px 18px;border:1px solid #ded8e3;border-radius:8px;box-shadow:0 3px 10px #302c3b12;}
