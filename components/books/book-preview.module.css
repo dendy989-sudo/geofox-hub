@@ -154,3 +154,14 @@
 .editSurface [aria-label="Text formatting"]{position:sticky;top:58px;z-index:15;background:var(--read-surface);padding:8px 0;margin-bottom:10px;}
 @media(max-width:1050px){.preview[data-focus=true][data-editing=true]:not([data-tool=none]) .designLayout{grid-template-columns:minmax(240px,1fr) minmax(0,1.45fr);}.preview[data-focus=true][data-editing=true] .liveTools,.preview[data-focus=true][data-editing=true][data-tool=design] .designer{grid-column:1/-1;max-height:55dvh;}}
 @media(max-width:700px){.preview[data-focus=true][data-editing=true] .designLayout,.preview[data-focus=true]:not([data-tool=none]) .designLayout,.preview[data-focus=true][data-editing=true]:not([data-tool=none]) .designLayout{grid-template-columns:minmax(0,1fr);}.liveEditor,.liveTools{max-height:52dvh;}.preview[data-focus=true] .viewer{grid-row:1;}}
+
+/* Adjustable preview scale, with an independently scrolling reference pane. */
+.zoomControl{display:flex;align-items:center;gap:5px;flex:1 1 220px;min-width:0;max-width:350px;color:var(--read-muted);}
+.zoomControl input{flex:1;min-width:54px;width:100%;accent-color:var(--read-accent);cursor:pointer;}
+.zoomControl output{font-size:11px;min-width:36px;text-align:center;font-variant-numeric:tabular-nums;}
+.zoomControl button{padding:5px 8px;min-height:28px;}
+.stage{overflow-x:auto;overflow-y:hidden;}
+.zoomCanvas{position:relative;flex:none;min-width:100%;}
+.preview[data-focus=true] .liveTools,.preview[data-focus=true] .liveEditor{position:sticky;top:10px;align-self:start;max-height:calc(100dvh - 24px);overscroll-behavior-y:contain;}
+@media(max-width:1050px){.preview[data-focus=true][data-editing=true] .liveTools{position:relative;top:auto;max-height:55dvh;}}
+@media(max-width:700px){.preview[data-focus=true] .liveEditor,.preview[data-focus=true] .liveTools{position:relative;top:auto;max-height:52dvh;}}
