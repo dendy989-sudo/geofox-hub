@@ -137,31 +137,54 @@
 .sheet[data-side=left] .runningHeader { left:var(--margin-outside); }
 .sheet[data-side=right] .runningHeader { left:var(--margin-inside); }
 
-/* Live writing workspace: optional editor and reference panes, never covering the paper. */
-.previewActions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:2px 0 10px;}
-.previewActions button[aria-pressed=true]{background:#e4dced;border-color:#a89ab8;color:#40334f;font-weight:650;}
-.previewActions button:last-child{margin-left:auto;}
-.preview[data-focus=true][data-editing=true] .designLayout{grid-template-columns:minmax(270px,1fr) minmax(0,1.65fr);}
-.preview[data-focus=true]:not([data-tool=none]):not([data-editing=true]) .designLayout{grid-template-columns:minmax(0,1fr) minmax(280px,330px);}
-.preview[data-focus=true][data-editing=true]:not([data-tool=none]) .designLayout{grid-template-columns:minmax(250px,1fr) minmax(0,1.65fr) minmax(260px,310px);}
-.preview[data-focus=true][data-tool=design] .designer{display:grid;}
-.liveEditor,.liveTools{border:1px solid var(--read-line);border-radius:10px;background:var(--read-surface);min-width:0;max-height:calc(100dvh - 76px);overflow:auto;scrollbar-gutter:stable;}
+/* Reading workspace: stable chrome, bounded independently scrolling panes. */
+.preview[data-focus=true]{display:flex;flex-direction:column;inset:0;width:auto;height:100dvh;max-width:none;overflow:hidden;padding:0;background:#e9e5ed;}
+.previewActions{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:9px 14px;min-width:0;flex:none;background:#fbf9f7;border-bottom:1px solid var(--read-line);}
+.previewActions button{padding:7px 11px;border-color:transparent;background:transparent;}
+.previewActions button:hover{background:#eee9f1;}
+.previewActions button[aria-pressed=true]{background:#e9e1ef;border-color:#d4c8de;color:#40334f;font-weight:650;}
+.previewActions button:last-child{margin-left:auto;border-color:var(--read-line);}
+.preview[data-focus=true] .designLayout{flex:1;min-height:0;padding:12px;gap:12px;align-items:stretch;grid-template-columns:minmax(0,1fr);}
+.preview[data-focus=true][data-editing=true] .designLayout{grid-template-columns:minmax(245px,32%) minmax(0,1fr);}
+.preview[data-focus=true]:not([data-tool=none]):not([data-editing=true]) .designLayout{grid-template-columns:minmax(0,1fr) minmax(250px,300px);}
+.preview[data-focus=true][data-editing=true]:not([data-tool=none]) .designLayout{grid-template-columns:minmax(220px,28%) minmax(0,1fr) minmax(230px,26%);}
+.preview[data-focus=true] .viewer{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch;gap:8px;}
+.readerToolbar{background:#fbf9f7;border:1px solid var(--read-line);border-radius:10px;padding:10px;gap:8px;}
+.readerHead{flex-wrap:wrap;gap:8px;}
+.readerHeadActions{gap:5px;justify-content:flex-start;}
+.readerControls{gap:6px;}
+.readerControls .chapterSelect{flex:1 1 160px;}
+.readerStatus{background:transparent;border:0;border-top:1px solid #e3dde8;border-radius:0;padding:8px 0 0;flex-wrap:wrap;gap:8px;}
+.readerStatus .pagination{justify-content:flex-start;flex:1 1 120px;}
+.readerStatus .outlineToggle{font-size:10px;}
+.zoomControl{display:flex;align-items:center;gap:5px;flex:1 1 190px;max-width:270px;min-width:0;color:var(--read-muted);}
+.zoomControl input{flex:1;min-width:42px;width:100%;height:20px;margin:0;accent-color:var(--read-accent);cursor:pointer;}
+.zoomControl output{font-size:11px;min-width:33px;text-align:center;font-variant-numeric:tabular-nums;}
+.zoomStep,.zoomFit{height:26px;min-width:26px;display:grid;place-items:center;padding:0 5px;border:1px solid var(--read-line);border-radius:5px;background:#fffefa;color:var(--read-accent);font:inherit;font-size:12px;cursor:pointer;}
+.zoomStep:disabled{opacity:.4;cursor:default;}
+.zoomFit{font-size:10px;}
+.stage,.stage[data-display=single]{position:relative;min-height:0;width:100%;max-width:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b6aabe transparent;scrollbar-gutter:stable;background:#e2dde7;border:1px solid #d8d0e1;border-radius:10px;box-sizing:border-box;justify-self:stretch;}
+.preview:not([data-focus=true]) .stage{height:clamp(260px,65dvh,850px);}
+.canvasSpace{box-sizing:border-box;min-width:100%;width:max-content;padding:16px;display:flex;justify-content:center;align-items:flex-start;}
+.zoomCanvas{position:relative;flex:none;overflow:hidden;box-shadow:0 4px 14px #302c3b22;border-radius:2px;background:var(--paper-color);}
+.stage .spread{top:0;left:0;transform:scale(var(--paper-scale));transform-origin:top left;}
+.stage .empty{margin:16px;}
+.readerFoot{min-width:0;padding:0 4px;}
+.preview[data-focus=true][data-tool=design] .designer{display:grid;max-height:none;height:100%;min-height:0;}
+.liveEditor,.liveTools{border:1px solid var(--read-line);border-radius:10px;background:var(--read-surface);min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b6aabe transparent;scrollbar-gutter:stable;}
+.preview[data-focus=true] .liveEditor,.preview[data-focus=true] .liveTools{position:relative;align-self:stretch;max-height:none;}
 .sideHead{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:7px;padding:12px;background:var(--read-surface);border-bottom:1px solid var(--read-line);color:var(--read-text);}
-.sideHead strong{font-size:14px;overflow-wrap:anywhere;}
+.sideHead strong{font-size:14px;overflow-wrap:anywhere;flex:1;}
 .sideHead small{display:block;font-size:10px;color:var(--read-muted);margin-top:3px;}
 .editSurface{padding:14px;min-width:0;}
 .editSurface [contenteditable=true]{font-size:15px;line-height:1.7;min-height:55vh;}
 .editSurface [aria-label="Text formatting"]{position:sticky;top:58px;z-index:15;background:var(--read-surface);padding:8px 0;margin-bottom:10px;}
-@media(max-width:1050px){.preview[data-focus=true][data-editing=true]:not([data-tool=none]) .designLayout{grid-template-columns:minmax(240px,1fr) minmax(0,1.45fr);}.preview[data-focus=true][data-editing=true] .liveTools,.preview[data-focus=true][data-editing=true][data-tool=design] .designer{grid-column:1/-1;max-height:55dvh;}}
-@media(max-width:700px){.preview[data-focus=true][data-editing=true] .designLayout,.preview[data-focus=true]:not([data-tool=none]) .designLayout,.preview[data-focus=true][data-editing=true]:not([data-tool=none]) .designLayout{grid-template-columns:minmax(0,1fr);}.liveEditor,.liveTools{max-height:52dvh;}.preview[data-focus=true] .viewer{grid-row:1;}}
-
-/* Adjustable preview scale, with an independently scrolling reference pane. */
-.zoomControl{display:flex;align-items:center;gap:5px;flex:1 1 220px;min-width:0;max-width:350px;color:var(--read-muted);}
-.zoomControl input{flex:1;min-width:54px;width:100%;accent-color:var(--read-accent);cursor:pointer;}
-.zoomControl output{font-size:11px;min-width:36px;text-align:center;font-variant-numeric:tabular-nums;}
-.zoomControl button{padding:5px 8px;min-height:28px;}
-.stage{overflow-x:auto;overflow-y:hidden;}
-.zoomCanvas{position:relative;flex:none;min-width:100%;}
-.preview[data-focus=true] .liveTools,.preview[data-focus=true] .liveEditor{position:sticky;top:10px;align-self:start;max-height:calc(100dvh - 24px);overscroll-behavior-y:contain;}
-@media(max-width:1050px){.preview[data-focus=true][data-editing=true] .liveTools{position:relative;top:auto;max-height:55dvh;}}
-@media(max-width:700px){.preview[data-focus=true] .liveEditor,.preview[data-focus=true] .liveTools{position:relative;top:auto;max-height:52dvh;}}
+@media(max-width:760px){
+  .preview[data-focus=true]{overflow:auto;}
+  .preview[data-focus=true] .previewActions{position:sticky;top:0;z-index:30;}
+  .preview[data-focus=true] .designLayout,.preview[data-focus=true][data-editing=true] .designLayout,.preview[data-focus=true]:not([data-tool=none]) .designLayout,.preview[data-focus=true][data-editing=true]:not([data-tool=none]) .designLayout{display:flex;flex-direction:column;flex:none;padding:8px;}
+  .preview[data-focus=true] .viewer{order:-1;}
+  .preview[data-focus=true] .stage{height:clamp(240px,58dvh,640px);}
+  .preview[data-focus=true] .liveEditor,.preview[data-focus=true] .liveTools,.preview[data-focus=true][data-tool=design] .designer{height:auto;max-height:55dvh;}
+  .previewActions button:last-child{margin-left:0;}
+}
