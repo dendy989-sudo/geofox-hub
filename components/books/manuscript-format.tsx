@@ -4,7 +4,7 @@ import type {Chapter} from "@/lib/books/model";
 import {runs,styleRun,adjustStyles,type TextStyle} from "@/lib/books/text-styles";
 import s from "./workspace.module.css";
 export function StyledText({text,styles}:{text:string;styles?:TextStyle[]}){
- return <>{runs(text,styles).map((r,i)=><span key={i} style={styleRun(r.kinds)}>{r.text}</span>)}</>;
+ return <>{runs(text,styles).map((r,i)=><span key={i} style={styleRun(r.kinds,r.text)}>{r.text}</span>)}</>;
 }
 export function ManuscriptFormat({chapter,onChange}:{chapter:Chapter;onChange:(c:Chapter)=>void}){
  const editor=useRef<HTMLDivElement>(null);
@@ -41,7 +41,7 @@ export function ManuscriptFormat({chapter,onChange}:{chapter:Chapter;onChange:(c
   const key=JSON.stringify([chapter.id,chapter.body,chapter.textStyles]);
   if(snapshot.current===key)return;
   const focused=document.activeElement===el;
-  el.replaceChildren(...runs(chapter.body,chapter.textStyles).map(r=>{const span=document.createElement("span");Object.assign(span.style,styleRun(r.kinds));span.textContent=r.text;return span;}));
+  el.replaceChildren(...runs(chapter.body,chapter.textStyles).map(r=>{const span=document.createElement("span");Object.assign(span.style,styleRun(r.kinds,r.text));span.textContent=r.text;return span;}));
   snapshot.current=key;
   if(focused){const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n:Node|null,offset=0;const range=document.createRange();let started=false;while((n=walker.nextNode())){const len=n.textContent?.length??0;if(!started&&selection.current[0]<=offset+len){range.setStart(n,Math.max(0,selection.current[0]-offset));started=true;}if(started&&selection.current[1]<=offset+len){range.setEnd(n,Math.max(0,selection.current[1]-offset));window.getSelection()?.removeAllRanges();window.getSelection()?.addRange(range);break;}offset+=len;}}
  },[chapter.id,chapter.body,chapter.textStyles]);
