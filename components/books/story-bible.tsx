@@ -15,7 +15,7 @@ import {
 } from "@/lib/books/model";
 import { Icon, type IconName } from "./icons";
 import { ReadableText } from "./editorial-workspace";
-import { PlotPlanning, StructurePlanning, HistoryPlanning, RevisionGrid } from "./bible-planning";
+import { PlotPlanning, StructurePlanning, HistoryPlanning, RevisionGrid, revisionOptions } from "./bible-planning";
 import styles from "./story-bible.module.css";
 
 type StoryView = EntryKind | "overview" | "series" | "structure" | "history";
@@ -206,7 +206,7 @@ function Field({ label, multiline, children }: { label: string; multiline?: bool
 
 function Overview({ book, series, availableSeries, onBookChange, onOpenChapter }: StoryBibleProps) {
   const manuscriptWords = book.chapters.reduce((count, chapter) => count + wordCount(chapter.body), 0);
-  const finished = book.chapters.filter((chapter) => chapter.status === "finished").length;
+  const finished = book.chapters.filter((chapter) => chapter.revisionStatus === "finalized").length;
   const seriesOptions = availableSeries ?? (series ? [series] : []);
 
   return (
@@ -222,7 +222,7 @@ function Overview({ book, series, availableSeries, onBookChange, onOpenChapter }
       <div className={styles.metrics}>
         <div><strong>{numbers.format(manuscriptWords)}</strong><span>Manuscript words</span></div>
         <div><strong>{numbers.format(book.chapters.length)}</strong><span>Chapters</span></div>
-        <div><strong>{numbers.format(finished)}</strong><span>Finished chapters</span></div>
+        <div><strong>{numbers.format(finished)}</strong><span>Finalized chapters</span></div>
       </div>
       <div className={styles.paper}>
         <h3>Book details</h3>
@@ -292,7 +292,7 @@ function Overview({ book, series, availableSeries, onBookChange, onOpenChapter }
                 <div>
                   <h4>{chapter.title || "Untitled chapter"}</h4>
                   {chapter.summary && <p>{chapter.summary}</p>}
-                  <small>{chapterStatuses[chapter.status]} · {numbers.format(wordCount(chapter.body))} words</small>
+                  <small>{revisionOptions.find(([value])=>value===(chapter.revisionStatus??""))?.[1]??"Not assessed"} · {numbers.format(wordCount(chapter.body))} words</small>
                 </div>
                 {onOpenChapter && (
                   <button className={styles.inline} type="button" onClick={() => onOpenChapter(chapter.id)}>
