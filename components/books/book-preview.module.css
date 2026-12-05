@@ -188,3 +188,39 @@
   .preview[data-focus=true] .liveEditor,.preview[data-focus=true] .liveTools,.preview[data-focus=true][data-tool=design] .designer{height:auto;max-height:55dvh;}
   .previewActions button:last-child{margin-left:0;}
 }
+
+/* Compact, full-width preview toolbar. No separate controls above the paper. */
+.compactToolbar{position:relative;z-index:50;flex:none;display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;padding:5px 10px;background:#fbf9f7;border-bottom:1px solid var(--read-line);box-sizing:border-box;}
+.toolbarGroup{display:flex;align-items:center;gap:3px;min-width:0;flex:none;}
+.toolbarGroup+.toolbarGroup{border-left:1px solid #e0d9e6;padding-left:8px;}
+.toolbarGroup[data-group=chapter]{flex:1 1 180px;}
+.toolbarGroup[data-group=zoom]{gap:4px;}
+.toolbarGroup[data-group=utilities]{margin-left:auto;}
+.toolbarButton{display:inline-flex;justify-content:center;align-items:center;gap:4px;height:29px;min-width:29px;box-sizing:border-box;padding:0 6px;white-space:nowrap;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--read-accent);font:inherit;font-size:11px;font-weight:550;cursor:pointer;flex:none;}
+.toolbarButton svg{flex:none;}
+.toolbarButton:hover,.toolbarMenu[open]>summary{background:#eee9f1;}
+.toolbarButton[aria-pressed=true]{background:#e9e1ef;color:#40334f;border-color:#d4c8de;}
+.toolbarButton:disabled{opacity:.4;cursor:default;}
+.toolbarButton:focus-visible,.compactChapter:focus-visible,.compactSlider:focus-visible,.toolbarPopover :focus-visible{outline:2px solid #a195b6;outline-offset:1px;}
+.compactChapter{font:inherit;font-size:11px;color:var(--read-text);background:#fffefa;border:1px solid var(--read-line);border-radius:5px;min-width:0;flex:1 1 100px;max-width:260px;height:29px;padding:0 5px;text-overflow:ellipsis;}
+.compactPagination{display:flex;align-items:center;gap:1px;flex:none;}
+.compactPagination span{min-width:44px;text-align:center;font-size:11px;font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap;}
+.compactSlider{width:clamp(50px,7vw,110px);height:18px;margin:0;accent-color:var(--read-accent);cursor:pointer;}
+.compactPercent{font-size:11px;min-width:32px;text-align:center;font-variant-numeric:tabular-nums;}
+.toolbarMenu{position:relative;}
+.toolbarMenu summary{list-style:none;}
+.toolbarMenu summary::-webkit-details-marker{display:none;}
+.toolbarPopover{position:absolute;top:calc(100% + 7px);right:0;z-index:60;display:grid;gap:10px;background:#fffefa;color:var(--read-text);border:1px solid var(--read-line);box-shadow:0 8px 24px #302c3b28;border-radius:8px;padding:12px;width:200px;box-sizing:border-box;}
+.toolbarPopover strong{font-size:12px;}
+.toolbarPopover label{display:grid;gap:4px;font-size:11px;}
+.toolbarPopover select{font:inherit;font-size:12px;height:30px;border:1px solid var(--read-line);border-radius:5px;padding:0 6px;color:var(--read-text);background:#fffefa;}
+.toolbarPopover .menuCheck{display:flex;align-items:center;gap:6px;}
+.menuCheck input{accent-color:var(--read-accent);margin:0;}
+.toolbarPopover small{font-size:11px;color:var(--read-muted);}
+.toolbarMenuAction{font:inherit;font-size:12px;text-align:left;padding:7px 8px;background:#f6f2f7;color:var(--read-text);border:1px solid var(--read-line);border-radius:5px;cursor:pointer;}
+.toolbarMenuAction:disabled{opacity:.4;cursor:default;}
+.preview[data-focus=true] .designLayout{padding:8px;gap:8px;}
+.preview[data-focus=true] .viewer{grid-template-rows:minmax(0,1fr) auto;gap:0;}
+.preview[data-focus=true] .readerFoot{padding-top:4px;}
+@media(max-width:1200px){.toolbarGroup:first-child .toolbarButton span{display:none;}.compactToolbar{gap:5px;padding-inline:6px;}.toolbarGroup+.toolbarGroup{padding-left:5px;}.toolbarButton{padding-inline:4px;}}
+@media(max-width:760px){.preview[data-focus=true] .compactToolbar{position:sticky;top:0;}.toolbarGroup[data-group=chapter]{flex:1 1 180px;}.toolbarGroup[data-group=zoom]{flex:1 1 140px;}.toolbarGroup[data-group=utilities]{margin-left:auto;}.compactToolbar{gap:4px;}.compactChapter{max-width:none;}}
