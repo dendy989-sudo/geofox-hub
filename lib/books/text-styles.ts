@@ -15,5 +15,6 @@ export function adjustStyles(old:string,next:string,styles:TextStyle[]=[]){
  return styles.map(s=>({...s,start:s.start<=a?s.start:s.start>=b?s.start+delta:a,end:s.end<=a?s.end:s.end>=b?s.end+delta:c})).filter(s=>s.end>s.start);
 }
 export function styleRun(kinds:TextStyle["kind"][]){
- return {fontWeight:kinds.includes("bold")?"bold":undefined,fontStyle:kinds.includes("italic")||kinds.includes("message")?"italic":undefined,textDecoration:kinds.includes("underline")?"underline":undefined,fontFamily:kinds.includes("message")?"Arial, sans-serif":undefined,fontSize:kinds.includes("message")?".94em":undefined};
+ const message=kinds.includes("message");
+ return {fontWeight:kinds.includes("bold")?"bold":undefined,fontStyle:kinds.includes("italic")?"italic":undefined,textDecoration:kinds.includes("underline")?"underline":undefined,fontFamily:message?"Arial, sans-serif":undefined,fontSize:message?".90em":undefined,backgroundColor:message?"#f0f0f2":undefined,color:message?"#303039":undefined,borderRadius:message?"4px":undefined,padding:message?".12em .4em":undefined,boxDecorationBreak:message?"clone" as const:undefined,WebkitBoxDecorationBreak:message?"clone" as const:undefined};
 }
