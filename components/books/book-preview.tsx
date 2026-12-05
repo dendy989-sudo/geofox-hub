@@ -291,54 +291,25 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
     doc.body.append(content);
     await Promise.all(stylesReady);
     await doc.fonts.ready;
-    if (letter && artworkChapter) {
-      const width = 8.5 * 96, height = 11 * 96, margin = 0.75 * 96;
-      const letterDesign = {...design, marginTop:.75, marginBottom:.75, marginInside:.75, marginOutside:.75, rectoStart:false};
-      const vars = {"--paper-width":width+"px","--paper-height":height+"px","--paper-text-width":(width-2*margin)+"px","--margin-top":margin+"px","--margin-bottom":margin+"px","--margin-inside":margin+"px","--margin-outside":margin+"px","--chapter-drop":(height*design.chapterDrop)+"px","--paper-color":"white"};
-      Object.entries(vars).forEach(([key,value])=>content.style.setProperty(key,value));
-      const measurement = doc.createElement("div");
-      measurement.className = styles.pageBody+" "+styles.probe;
-      content.append(measurement);
-      const letterPages = Array.from(paginate([artworkChapter],measurement,height-2*margin,letterDesign,includeOutlines));
-      measurement.remove();
-      const template = content.querySelector("article");
-      if (template) {
-        const originalHeading = template.querySelector("."+styles.chapterHeading);
-        const originalOrnament = template.querySelector("."+styles.headingOrnament);
-        const originalHint = template.querySelector("."+styles.chapterHint);
-        const originals = Array.from(content.querySelectorAll("article"));
-        const output = letterPages.map((item,index)=>{
-          const source = originals[index===0?0:Math.min(1,originals.length-1)] ?? template;
-          const sheet = source.cloneNode(true) as HTMLElement;
-          sheet.dataset.side = index%2===0?"right":"left";
-          sheet.setAttribute("aria-label","Book page "+(index+1));
-          const body = sheet.querySelector("."+styles.pageBody);
-          if (body) {
-            body.replaceChildren();
-            if(index===0) {
-              if(originalHeading)body.append(originalHeading.cloneNode(true));
-              if(originalOrnament)body.append(originalOrnament.cloneNode(true));
-              if(originalHint)body.append(originalHint.cloneNode(true));
-            } else if (!item.art?.everyPage) {
-              sheet.querySelectorAll("."+styles.watermark+",."+styles.cornerTop+",."+styles.cornerBottom).forEach(node=>node.remove());
-            }
-            item.text.forEach(paragraph=>{
-              const p=doc.createElement("p");
-              p.className=styles.paragraph;
-              p.dir="auto";
-              p.dataset.indent=String(paragraph.indent);
-              p.dataset.scene=String(paragraph.scene);
-              p.dataset.dropCap=String(paragraph.dropCap);
-              p.textContent=paragraph.text;
-              body.append(p);
-            });
-          }
-          const folio=sheet.querySelector("."+styles.folio);
-          if(folio)folio.textContent=String(index+1);
-          return sheet;
-        });
-        content.replaceChildren(...output);
+    if (letter) {
+      const scale = Math.min(1.18, 7.5 / trim.width, 10 / trim.height);
+      const sheets = Array.from(content.querySelectorAll<HTMLElement>("article"));
+      const wrappers = sheets.map(sheet => {
+        const wrapper = doc.createElement("div");
+        wrapper.style.cssText = "width:8.5in;height:11in;display:flex;justify-content:center;align-items:center;box-sizing:border-box;break-after:page;page-break-after:always;overflow:hidden;";
+        sheet.style.setProperty("transform", "scale("+scale+")");
+        sheet.style.setProperty("transform-origin", "center");
+        sheet.style.setProperty("flex-shrink", "0");
+        sheet.style.setProperty("break-after", "auto", "important");
+        sheet.style.setProperty("page-break-after", "auto", "important");
+        wrapper.append(sheet);
+        return wrapper;
+      });
+      if (wrappers.length) {
+        wrappers[wrappers.length-1].style.breakAfter="auto";
+        wrappers[wrappers.length-1].style.pageBreakAfter="auto";
       }
+      content.replaceChildren(...wrappers);
     }
     win.addEventListener("afterprint", () => frame.remove(), {once:true});
     win.focus();
