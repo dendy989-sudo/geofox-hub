@@ -227,8 +227,20 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
   }, [focus, editing, tool]);
 
   useEffect(() => {
+    const bar=toolbar.current;
+    if(!bar)return;
+    const closeMenus=(event:PointerEvent)=>{
+      const target=event.target;
+      if(!(target instanceof Node))return;
+      bar.querySelectorAll("details[open]").forEach(menu=>{if(!menu.contains(target))menu.removeAttribute("open");});
+    };
+    document.addEventListener("pointerdown",closeMenus);
+    return ()=>document.removeEventListener("pointerdown",closeMenus);
+  },[]);
+
+  useEffect(() => {
     if (!focus) return;
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) {setEditing(false);setTool(null);setFocus(false);} };
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) {const menus=toolbar.current?.querySelectorAll("details[open]");if(menus?.length){menus.forEach(menu=>menu.removeAttribute("open"));return;}setEditing(false);setTool(null);setFocus(false);} };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [focus]);
