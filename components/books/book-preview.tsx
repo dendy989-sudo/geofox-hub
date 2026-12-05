@@ -254,6 +254,47 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
     "--paper-color": design.paper === "white" ? "#ffffff" : "#fffaf0",
   } as CSSProperties;
 
+  const printChapterPages = pages.filter(item => item.chapterId === artworkChapter?.id && !item.blank);
+  const printSource = useRef<HTMLDivElement>(null);
+  async function printChapter() {
+    if (!ready || !printSource.current || !printChapterPages.length) return;
+    const frame = document.createElement("iframe");
+    frame.title = "Print chapter";
+    frame.style.cssText = "position:fixed;width:1px;height:1px;right:0;bottom:0;border:0;";
+    document.body.append(frame);
+    const doc = frame.contentDocument;
+    const win = frame.contentWindow;
+    if (!doc || !win) { frame.remove(); return; }
+    doc.open();
+    doc.write("<!doctype html><html><head><title>Print chapter</title></head><body></body></html>");
+    doc.close();
+    doc.title = artworkChapter?.title || "Print chapter";
+    const stylesReady = Array.from(document.querySelectorAll('link[rel="stylesheet"],style')).map(source => {
+      const clone = source.cloneNode(true) as HTMLElement;
+      if (clone.tagName !== "LINK") { doc.head.append(clone); return Promise.resolve(); }
+      return new Promise<void>(resolve => {
+        clone.addEventListener("load", () => resolve(), {once:true});
+        clone.addEventListener("error", () => resolve(), {once:true});
+        doc.head.append(clone);
+      });
+    });
+    const css = doc.createElement("style");
+    css.textContent = `@page { size: ${trim.width}in ${trim.height}in; margin:0; }
+      html,body { margin:0!important; padding:0!important; background:white!important; }
+      .${styles.sheet} { display:block!important; margin:0!important; box-shadow:none!important; border-radius:0!important; break-after:page; page-break-after:always; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+      .${styles.sheet}:last-child { break-after:auto; page-break-after:auto; }`;
+    doc.head.append(css);
+    const content = printSource.current.cloneNode(true) as HTMLDivElement;
+    content.removeAttribute("hidden");
+    content.removeAttribute("aria-hidden");
+    doc.body.append(content);
+    await Promise.all(stylesReady);
+    await doc.fonts.ready;
+    win.addEventListener("afterprint", () => frame.remove(), {once:true});
+    win.focus();
+    win.print();
+  }
+
   function go(index: number) {
     if (index >= 0 && index < shownPages.length) setCursor({ key: cursorKey, index });
   }
@@ -263,7 +304,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
     const showDecoration = Boolean(art && (item?.title || art.everyPage));
     const actualSide = side === "single" ? (item && item.number % 2 === 0 ? "left" : "right") : side;
     return <article className={styles.sheet} data-side={actualSide} data-single={side === "single"} data-blank={Boolean(blank)}
-      aria-label={blank ? "Blank facing page" : "Book page " + (item?.number ?? "")} key={side}>
+      aria-label={blank ? "Blank facing page" : "Book page " + (item?.number ?? "")} key={item?.number ?? side}>
       {!blank && item && <>
         {art && showDecoration && hasWatermark(art) && <div className={styles.watermark} style={{ opacity: art.opacity }}><BookOrnament motif={art.motif}/></div>}
         {art && showDecoration && hasCornerArt(art) && <><BookOrnament motif={art.motif} className={styles.cornerTop}/><BookOrnament motif={art.motif} className={styles.cornerBottom}/></>}
@@ -290,7 +331,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
         <div className={styles.readerToolbar} ref={toolbar}>
           <div className={styles.readerHead}>
             <div><span className={styles.eyebrow}>Reading room</span><h2>{book.title || "Book preview"}</h2></div>
-            <div className={styles.readerHeadActions}><span className={styles.trimLabel}>{trim.width} × {trim.height} in · {Math.round(scale * 100)}%</span><button type="button" className={styles.focusButton} aria-pressed={focus} onClick={()=>setFocus(value=>!value)}>{focus ? "Exit expanded view" : "Expand preview"}</button></div>
+            <div className={styles.readerHeadActions}><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter()}>Print chapter</button><span className={styles.trimLabel}>{trim.width} × {trim.height} in · {Math.round(scale * 100)}%</span><button type="button" className={styles.focusButton} aria-pressed={focus} onClick={()=>setFocus(value=>!value)}>{focus ? "Exit expanded view" : "Expand preview"}</button></div>
           </div>
           <div className={styles.readerControls}>
             <label><span className={styles.srOnly}>Preview scope</span><select value={scope} onChange={event=>setScope(event.target.value as typeof scope)}><option value="chapter">Current chapter</option><option value="book">Whole book</option></select></label>
@@ -318,6 +359,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
       </section>
       <InteriorControls format={format} design={design} chapter={artworkChapter} onChange={onFormatChange}/>
     </div>
+    <div hidden aria-hidden="true" ref={printSource} style={pageStyles}>{printChapterPages.map(item=>renderPage(item,item.number%2===0?"left":"right"))}</div>
     <div className={`${styles.pageBody} ${styles.probe}`} aria-hidden="true" ref={probe}/>
   </section>;
 }
