@@ -53,7 +53,7 @@ function ChapterPlan({ chapter, characters, locations, onChange }: {
 }
 
 export function Manuscript({ book, chapter, series, mode, onMode, onPlanner, onAdd, onChange, onSelect, onMove, onRemove }: Props) {
-  const [reading, setReading] = useState(false);
+  const [reading, setReading] = useState(true);
   const addSection = <select aria-label="Add manuscript section" value="" className={styles.statusSelect} onChange={event => { if (event.target.value) onAdd(event.target.value as SectionKind); }}><option value="" disabled>Add section</option><option value="chapter">Chapter</option><option value="prologue">Prologue</option><option value="epilogue">Epilogue</option></select>;
   if (!chapter) return <section className={styles.blank}><span className={styles.blankIcon}><Icon name="pen" /></span><h1>Manuscript</h1><p>Add a chapter, prologue, or epilogue to start your manuscript.</p>{addSection}</section>;
   const position = book.chapters.findIndex(item => item.id === chapter.id);
@@ -67,7 +67,7 @@ export function Manuscript({ book, chapter, series, mode, onMode, onPlanner, onA
   const stats = revisionStats(chapter.changes ?? "", chapter.reviewedChanges);
   const modes: { id: ChapterMode; label: string; icon: "pen" | "route" | "note" }[] = [{ id: "write", label: "Manuscript", icon: "pen" }, { id: "plan", label: "Chapter plan", icon: "route" }, { id: "changes", label: "Changes & notes", icon: "note" }];
   return <section className={styles.chapterWorkspace} aria-label="Chapter workspace">
-    <div className={styles.chapterHeader}>
+    <div className={styles.chapterHeader} data-revision={chapter.revisionStatus??""}>
       <div className={styles.chapterNav}>
         <button type="button" className={styles.secondary} onClick={onPlanner}><Icon name="back" /> Chapter planner</button>
         <div className={styles.chapterPicker}>
@@ -79,7 +79,7 @@ export function Manuscript({ book, chapter, series, mode, onMode, onPlanner, onA
       </div>
       <div className={styles.chapterIdentity}>
         <div><div className={styles.chapterKicker}>{sectionLabel(book.chapters, position)}</div><label className={styles.visuallyHidden} htmlFor="chapter-title">Chapter title</label><input className={styles.chapterTitle} id="chapter-title" value={chapter.title} maxLength={180} placeholder="Untitled chapter" onChange={event => onChange({ ...chapter, title: event.target.value })} /></div>
-        <label className={styles.statusField}>Draft status<select className={styles.statusSelect} value={chapter.status} onChange={event => onChange({ ...chapter, status: event.target.value as Chapter["status"] })}>{chapterStatuses.map(status => <option key={status} value={status}>{status === "revision" ? "In revision" : status[0].toUpperCase() + status.slice(1)}</option>)}</select></label>
+        <label className={styles.statusField}>Writing stage<select className={styles.statusSelect} value={chapter.status} onChange={event => onChange({ ...chapter, status: event.target.value as Chapter["status"] })}>{chapterStatuses.map(status => <option key={status} value={status}>{status === "revision" ? "In revision" : status[0].toUpperCase() + status.slice(1)}</option>)}</select></label>
       </div>
       <div className={styles.chapterMeta}><label>Revision status <RevisionSelect chapter={chapter} onChange={onChange}/></label><span><Icon name="calendar" />{[chapter.date, chapter.time].filter(Boolean).join(" · ") || "Date not set"}</span><span><Icon name="pin" />{location?.title || "Setting not set"}</span><span><Icon name="people" />{pov?.title || "POV not set"}</span><span><Icon name="file" />{chapterWords.toLocaleString()} words</span></div>
       <nav className={styles.chapterTabs} aria-label="Chapter workspace sections">{modes.map(item => <button key={item.id} type="button" aria-current={mode === item.id ? "page" : undefined} onClick={() => onMode(item.id)}><Icon name={item.icon} />{item.label}{item.id === "changes" && stats.notes > 0 && <small>{stats.notes}</small>}{item.id === "changes" && stats.decisions.length > 0 && <i title={stats.decisions.length + " open decisions"} />}</button>)}</nav>
