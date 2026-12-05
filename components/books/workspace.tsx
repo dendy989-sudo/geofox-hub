@@ -338,11 +338,11 @@ export default function InkfoxWorkspace() {
                 {panel === "vision" && <button type="button" className={styles.iconButton} aria-label="Add an image" title="Add an image" disabled={book.images.length >= 250} onClick={()=>document.getElementById("inkfox-vision-upload")?.click()}><Icon name="plus" /></button>}
                 <button className={styles.iconButton} type="button" onClick={() => setPanel(null)} aria-label="Close writing panel"><Icon name="close" /></button>
               </header>}
-              {panel === "preview" && <BookPreview book={book} activeChapterId={chapter?.id} format={book.format} onFormatChange={format => updateBook({ ...book, format })} />}
-              <div hidden={!panel || panel === "preview"}>
+              {panel === "preview" && <BookPreview book={book} activeChapterId={chapter?.id} format={book.format} onFormatChange={format => updateBook({ ...book, format })} onChapterChange={changeChapter} onClose={()=>setPanel(null)} renderTools={(tool,chapterId)=><WritingTools key={book.id} panel={tool} book={book} series={series} activeChapterId={chapterId} sourceId={entryId} onBookChange={updateBook} onSave={data.save} onApplyImport={data.applyImportedBook} onOpenSource={openSource} />} />}
+              {panel !== "preview" && <div hidden={!panel}>
                 <WritingTools key={book.id} panel={lastTool} book={book} series={series} activeChapterId={chapter?.id} sourceId={entryId}
                   onBookChange={updateBook} onSave={data.save} onApplyImport={data.applyImportedBook} onOpenSource={openSource} />
-              </div>
+              </div>}
             </aside>
           </div>
         </> : <LibraryHome books={data.library.books} allSeries={data.library.series} query={query} onQuery={setQuery} onOpen={openBook}
