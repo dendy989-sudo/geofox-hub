@@ -186,6 +186,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
   const [scope, setScope] = useState<"chapter" | "book">("chapter");
   const [display, setDisplay] = useState<"spread" | "single">("spread");
   const [fit, setFit] = useState<"screen" | "width">("screen");
+  const [manualZoom, setManualZoom] = useState<number | null>(null);
   const [focus, setFocus] = useState(true);
   const [editing, setEditing] = useState(false);
   const [tool, setTool] = useState<PreviewTool | "design" | null>(null);
@@ -283,7 +284,8 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
   const leftPage = pageWindow.left > 0 ? pages[pageWindow.left - 1] : undefined;
   const rightPage = spread ? pages[pageWindow.right - 1] : undefined;
   const spreadWidth = spread ? pageWidth * 2 + 4 : pageWidth;
-  const scale = fitPageScale(dimensions.width, dimensions.height, spreadWidth, pageHeight, fit);
+  const scale = manualZoom === null ? fitPageScale(dimensions.width, dimensions.height, spreadWidth, pageHeight, fit) : manualZoom / 100;
+  const zoomPercent = Math.round(scale * 100);
   const visiblePages = (spread ? [leftPage, rightPage] : [page]).filter((item): item is PreviewPage => Boolean(item));
   const visibleNumbers = visiblePages.map(item => item.number);
   const pageLabel = visibleNumbers.length === 2 ? "Pages " + visibleNumbers.join("–") : visibleNumbers.length ? "Page " + visibleNumbers[0] : "—";
@@ -428,7 +430,8 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
             <label><span className={styles.srOnly}>Preview scope</span><select value={scope} disabled={editing} onChange={event=>setScope(event.target.value as typeof scope)}><option value="chapter">Current chapter</option><option value="book">Whole book</option></select></label>
             {scope === "chapter" && chapter && <label className={styles.chapterSelect}><span className={styles.srOnly}>Preview chapter</span><select value={chapter.id} onChange={event=>setPreviewChapterId(event.target.value)}>{chapters.map((item,index)=><option key={item.id} value={item.id}>{sectionLabel(chapters,index)}{item.title && item.title!==sectionLabel(chapters,index)?" · "+item.title:""}</option>)}</select></label>}
             <label><span className={styles.srOnly}>Page view</span><select value={display} onChange={event=>setDisplay(event.target.value as typeof display)}><option value="spread">Facing pages</option><option value="single">Single page</option></select></label>
-            <label><span className={styles.srOnly}>Preview zoom</span><select value={fit} onChange={event=>setFit(event.target.value as typeof fit)}><option value="screen">Fit screen</option><option value="width">Fit width</option></select></label>
+            <label><span className={styles.srOnly}>Preview zoom</span><select value={manualZoom === null ? fit : "custom"} onChange={event=>{if(event.target.value==="custom")setManualZoom(zoomPercent);else {setManualZoom(null);setFit(event.target.value as typeof fit);}}}><option value="screen">Fit screen</option><option value="width">Fit width</option><option value="custom">Custom zoom</option></select></label>
+            <div className={styles.zoomControl} aria-label="Book preview size"><button type="button" className={styles.focusButton} aria-label="Zoom out" disabled={zoomPercent<=5} onClick={()=>setManualZoom(Math.max(5,zoomPercent-5))}>−</button><input type="range" min={5} max={150} step={1} value={Math.max(5,zoomPercent)} aria-label="Book preview zoom percentage" onChange={event=>setManualZoom(Number(event.target.value))}/><button type="button" className={styles.focusButton} aria-label="Zoom in" disabled={zoomPercent>=150} onClick={()=>setManualZoom(Math.min(150,zoomPercent+5))}>+</button><output>{zoomPercent}%</output><button type="button" className={styles.focusButton} onClick={()=>{setManualZoom(null);setFit("screen");}} title="Fit both pages on screen">Fit</button></div>
           </div>
           <div className={styles.readerStatus}>
             <label className={styles.outlineToggle}><input type="checkbox" checked={includeOutlines} onChange={event=>setIncludeOutlines(event.target.checked)}/> Outline pages</label>
@@ -440,8 +443,8 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
             <span className={styles.countLabel}>{ready ? pluralPages(pages.length) : "Measuring"}</span>
           </div>
         </div>
-        <div className={styles.stage} data-display={display} ref={stage} aria-busy={chapters.length > 0 && !ready} style={page ? { height: pageHeight * scale } : undefined}>
-          {page ? <div className={styles.spread} data-display={display}>{spread?<>{renderPage(leftPage,"left")}{renderPage(rightPage,"right")}</>:renderPage(page,"single")}</div>
+        <div className={styles.stage} data-display={display} ref={stage} aria-busy={chapters.length > 0 && !ready}>
+          {page ? <div className={styles.zoomCanvas} style={{width:Math.max(dimensions.width,spreadWidth*scale),height:pageHeight*scale}}><div className={styles.spread} data-display={display}>{spread?<>{renderPage(leftPage,"left")}{renderPage(rightPage,"right")}</>:renderPage(page,"single")}</div></div>
             : <div className={styles.empty}><Icon name="book" size={30}/><p>{!ready?"Laying out your pages…":scope==="chapter"&&chapter&&!chapter.body.trim()?"This chapter is an outline. Turn on Outline pages to design its opening.":"No written pages yet. Add manuscript text or turn on Outline pages."}</p></div>}
         </div>
         <div className={styles.readerFoot}>
