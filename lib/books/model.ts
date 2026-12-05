@@ -131,6 +131,7 @@ const boardImageSchema = z.object({
 const bookSchema = z.object({
   id,
   title,
+  author: z.string().max(180).optional(),
   subtitle: title,
   genre: title,
   summary,
