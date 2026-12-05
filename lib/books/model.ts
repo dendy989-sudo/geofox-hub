@@ -4,7 +4,7 @@ export const entryKinds = ["plot", "character", "location", "item", "magic", "fo
 export type EntryKind = (typeof entryKinds)[number];
 
 export const entryMeta = {
-  plot: { title: "Plot & structure", singular: "Plot beat", icon: "route", color: "amber" },
+  plot: { title: "Plot", singular: "Plot beat", icon: "route", color: "amber" },
   character: { title: "Characters", singular: "Character", icon: "people", color: "rose" },
   location: { title: "Locations", singular: "Location", icon: "pin", color: "mint" },
   item: { title: "Items", singular: "Item", icon: "gem", color: "amber" },
@@ -100,6 +100,8 @@ const chapterSchema = z.object({
   changes: z.string().max(32_000).optional(),
   reviewedChanges: z.array(z.string().max(64)).max(1200).optional(),
   storyboard: storyBoardSchema.optional(),
+  revisionStatus: z.enum(["finalized","redo","work","good"]).optional(),
+  plotBeats: z.record(z.string().max(100), z.string().max(8000)).optional(),
   body: z.string().max(500_000),
   status: z.enum(chapterStatuses),
   date: z.string().max(180),
@@ -138,10 +140,12 @@ const bookSchema = z.object({
   chapters: z.array(chapterSchema).max(1200),
   entries: z.array(entrySchema).max(2000),
   notes: z.array(noteSchema).max(1000),
+  historyNotes: z.string().max(32000).optional(),
   images: z.array(boardImageSchema).max(250),
   updatedAt: z.iso.datetime(),
 });
 const seriesSchema = z.object({
+  historyNotes: z.string().max(32000).optional(),
   id,
   title,
   summary,
