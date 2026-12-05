@@ -144,6 +144,31 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
   }
 }
 
+// Reuse measured pages for untouched chapters during live editing. Page numbers
+// and recto blanks are reassigned from the current chapter order.
+function* paginateLive(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: number, design: InteriorDesign, includeOutlines: boolean, previous: PreviewLayout | null): Generator<PreviewPage> {
+  const oldChapters = new Map(previous?.chapters.map((chapter,index)=>[chapter.id,{chapter,index}]) ?? []);
+  const oldPages = new Map<string,PreviewPage[]>();
+  for(const page of previous?.pages??[]) {
+    if(page.blank)continue;
+    const list=oldPages.get(page.chapterId)??[];
+    list.push(page);oldPages.set(page.chapterId,list);
+  }
+  let number=0;
+  for(const [index,chapter] of chapters.entries()){
+    if(!includeOutlines&&!chapter.body.trim())continue;
+    if(design.rectoStart&&(number+1)%2===0)yield {chapterId:"",blank:true,text:[],number:++number};
+    const old=oldChapters.get(chapter.id);
+    const cached=oldPages.get(chapter.id);
+    const title=chapter.title.trim()||sectionLabel(chapters,index);
+    const unchanged=old&&cached?.length&&old.chapter.body===chapter.body&&
+      (old.chapter.title.trim()||sectionLabel(previous!.chapters,old.index))===title&&
+      (old.chapter.textStyles===chapter.textStyles||JSON.stringify(old.chapter.textStyles)===JSON.stringify(chapter.textStyles));
+    const source=unchanged?cached!:paginate([{...chapter,title}],probe,bodyHeight,design,includeOutlines);
+    for(const page of source)if(!page.blank)yield {...page,number:++number};
+  }
+}
+
 function pluralPages(count: number) {
   return `${count.toLocaleString()} ${count === 1 ? "page" : "pages"}`;
 }
@@ -169,6 +194,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
   const [dimensions, setDimensions] = useState({ width: 660, height: 400 });
   const [cursor, setCursor] = useState({ key: "", index: 0 });
   const [layout, setLayout] = useState<PreviewLayout | null>(null);
+  const layoutCache = useRef<PreviewLayout | null>(null);
   const probe = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
@@ -202,7 +228,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
 
   useEffect(() => {
     if (!focus) return;
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setFocus(false); };
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) {setEditing(false);setTool(null);setFocus(false);} };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [focus]);
@@ -211,7 +237,8 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
     const node = probe.current;
     if (!node) return;
     const pages: PreviewPage[] = [];
-    const iterator = paginate(chapters, node, bodyHeight, design, includeOutlines);
+    const previous=layoutCache.current;
+    const iterator = paginateLive(chapters, node, bodyHeight, design, includeOutlines, previous?.bookId===bookId&&previous.formatKey===formatKey?previous:null);
     let frame = 0;
     let cancelled = false;
     const measure = () => {
@@ -219,7 +246,9 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
       do {
         const item = iterator.next();
         if (item.done) {
-          setLayout({ bookId, chapters, formatKey, pages });
+          const next={ bookId, chapters, formatKey, pages };
+          layoutCache.current=next;
+          setLayout(next);
           node.replaceChildren();
           return;
         }
@@ -393,7 +422,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
         <div className={styles.readerToolbar} ref={toolbar}>
           <div className={styles.readerHead}>
             <div><span className={styles.eyebrow}>Reading room</span><h2>{book.title || "Book preview"}</h2></div>
-            <div className={styles.readerHeadActions}><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("book")}>Print book size</button><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("letter")}>Print full page</button><span className={styles.trimLabel}>{trim.width} × {trim.height} in · {Math.round(scale * 100)}%</span><button type="button" className={styles.focusButton} aria-pressed={focus} onClick={()=>setFocus(value=>!value)}>{focus ? "Exit expanded view" : "Expand preview"}</button></div>
+            <div className={styles.readerHeadActions}><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("book")}>Print book size</button><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("letter")}>Print full page</button><span className={styles.trimLabel}>{trim.width} × {trim.height} in · {Math.round(scale * 100)}%</span><button type="button" className={styles.focusButton} aria-pressed={focus} onClick={()=>{if(focus){setEditing(false);setTool(null);}setFocus(value=>!value);}}>{focus ? "Exit expanded view" : "Expand preview"}</button></div>
           </div>
           <div className={styles.readerControls}>
             <label><span className={styles.srOnly}>Preview scope</span><select value={scope} disabled={editing} onChange={event=>setScope(event.target.value as typeof scope)}><option value="chapter">Current chapter</option><option value="book">Whole book</option></select></label>
