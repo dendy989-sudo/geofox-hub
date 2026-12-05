@@ -8,11 +8,11 @@ import { facingWindow } from "@/lib/books/preview-spreads";
 import { bookTrims, fitPageScale, hasCornerArt, hasHeadingArt, hasWatermark, prepareParagraphs, resolveChapterArt, resolveDesign } from "@/lib/books/interior-design";
 import { InteriorControls, fontOptions } from "./interior-controls";
 import { BookOrnament } from "./book-ornaments";
-import { runs, styleRun, sliceStyles, type TextStyle } from "@/lib/books/text-styles";
+import { runs, styleRun, sliceStyles, messageRole, messageParagraphStyle, type TextStyle } from "@/lib/books/text-styles";
 import { StyledText } from "./manuscript-format";
 import styles from "./book-preview.module.css";
 
-type PageParagraph = { text: string; indent: boolean; scene: boolean; dropCap: boolean; formatting?: TextStyle[] };
+type PageParagraph = { text: string; indent: boolean; scene: boolean; dropCap: boolean; formatting?: TextStyle[]; messageRole?: "header" | "body" };
 type PreviewPage = {
   chapterId: string;
   title?: string;
@@ -83,11 +83,12 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
       const sourceIndex = chapter.body.indexOf(item.text, sourceCursor);
       if(sourceIndex >= 0) sourceCursor = sourceIndex + item.text.length;
       const formatting = sourceIndex >= 0 && paragraph === item.text ? sliceStyles(chapter.textStyles,sourceIndex,sourceIndex+paragraph.length) : [];
+      const role=messageRole(paragraph,formatting);
       function fill(node: HTMLElement, start:number,end:number) {
         const value=paragraph.slice(start,end);
         const marks=sliceStyles(formatting,start,end);
         if(!marks.length){node.textContent=value;return;}
-        node.replaceChildren(...runs(value,marks).map(run=>{const span=document.createElement("span");Object.assign(span.style,styleRun(run.kinds));span.textContent=run.text;return span;}));
+        node.replaceChildren(...runs(value,marks).map(run=>{const span=document.createElement("span");Object.assign(span.style,styleRun(run.kinds,run.text));span.textContent=run.text;return span;}));
       }
       const boundaries = Array.from(paragraph.matchAll(/[^ \t\n]+[ \t\n]*|[ \t\n]+/gu), match => match.index + match[0].length);
       let graphemes: Intl.Segments | undefined;
@@ -102,6 +103,7 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
         candidate.dataset.dropCap = String(dropCap);
         candidate.dataset.indent = String(indent);
         candidate.dataset.scene = String(item.scene);
+        Object.assign(candidate.style,messageParagraphStyle(role));
         probe.append(candidate);
         const fits = (end: number) => {
           let length = Math.min(end - start, 8192);
@@ -126,7 +128,7 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
         }
         if (end > start) {
           fill(candidate,start,end);
-          page.text.push({ text: paragraph.slice(start,end), indent, scene: item.scene, dropCap, formatting:sliceStyles(formatting,start,end) });
+          page.text.push({ text: paragraph.slice(start,end), indent, scene: item.scene, dropCap, formatting:sliceStyles(formatting,start,end), messageRole:role });
           if (!item.scene) chapterOpening = false;
           start = end;
         } else candidate.remove();
@@ -347,7 +349,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
             {art && hasHeadingArt(art) && <div className={styles.headingOrnament}><BookOrnament motif={art.motif}/></div>}
             {art?.hint.trim() && <p className={styles.chapterHint} dir="auto">{art.hint.trim()}</p>}
           </>}
-          {item.text.map((paragraph, index) => <p key={index} className={styles.paragraph} data-indent={paragraph.indent} data-scene={paragraph.scene} data-drop-cap={paragraph.dropCap} dir="auto"><StyledText text={paragraph.text} styles={paragraph.formatting}/></p>)}
+          {item.text.map((paragraph, index) => <p key={index} className={styles.paragraph} data-indent={paragraph.indent} data-scene={paragraph.scene} data-drop-cap={paragraph.dropCap} style={messageParagraphStyle(paragraph.messageRole)} dir="auto"><StyledText text={paragraph.text} styles={paragraph.formatting}/></p>)}
         </div>
         <span className={styles.folio} aria-hidden="true">{item.number}</span>
       </>}
