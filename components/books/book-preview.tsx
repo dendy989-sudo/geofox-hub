@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Icon } from "@/components/admin/icons";
 import type { Book, BookFormat, Chapter, ChapterArt, InteriorDesign } from "@/lib/books/model";
 import { sectionLabel } from "@/lib/books/model";
@@ -214,9 +214,8 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
     if (!node) return;
     function measure() {
       if (!node) return;
-      const width = Math.max(1, node.clientWidth);
-      const top = node.getBoundingClientRect().top;
-      const height = Math.max(120, window.innerHeight - Math.max(0, top) - (focus ? 58 : 34));
+      const width = Math.max(1, node.clientWidth - 32);
+      const height = Math.max(1, node.clientHeight - 32);
       setDimensions(old => old.width === width && old.height === height ? old : { width, height });
     }
     const observer = new ResizeObserver(measure);
@@ -284,8 +283,21 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
   const leftPage = pageWindow.left > 0 ? pages[pageWindow.left - 1] : undefined;
   const rightPage = spread ? pages[pageWindow.right - 1] : undefined;
   const spreadWidth = spread ? pageWidth * 2 + 4 : pageWidth;
-  const scale = manualZoom === null ? fitPageScale(dimensions.width, dimensions.height, spreadWidth, pageHeight, fit) : manualZoom / 100;
+  const fitScale = fitPageScale(dimensions.width, dimensions.height, spreadWidth, pageHeight, fit);
+  const scale = manualZoom === null ? fitScale : manualZoom / 100;
+  const previousScale=useRef(scale);
+  useLayoutEffect(()=>{
+    const node=stage.current,old=previousScale.current;previousScale.current=scale;
+    if(!node||old===scale)return;
+    const oldWidth=spreadWidth*old, newWidth=spreadWidth*scale;
+    const x=node.scrollLeft+node.clientWidth/2-Math.max(16,(node.clientWidth-oldWidth)/2);
+    const y=node.scrollTop+node.clientHeight/2-16;
+    node.scrollLeft=Math.max(0,x*scale/old+Math.max(16,(node.clientWidth-newWidth)/2)-node.clientWidth/2);
+    node.scrollTop=Math.max(0,y*scale/old+16-node.clientHeight/2);
+  },[scale,spreadWidth]);
   const zoomPercent = Math.round(scale * 100);
+  const zoomMin=Math.min(20,Math.floor(fitScale*100),zoomPercent);
+  useEffect(()=>{const node=stage.current;if(node){node.scrollTop=0;node.scrollLeft=Math.max(0,(node.scrollWidth-node.clientWidth)/2);}},[cursorKey,pageIndex,display]);
   const visiblePages = (spread ? [leftPage, rightPage] : [page]).filter((item): item is PreviewPage => Boolean(item));
   const visibleNumbers = visiblePages.map(item => item.number);
   const pageLabel = visibleNumbers.length === 2 ? "Pages " + visibleNumbers.join("–") : visibleNumbers.length ? "Page " + visibleNumbers[0] : "—";
@@ -417,21 +429,22 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
     <div className={styles.designLayout}>
       {editing && artworkChapter && <aside className={styles.liveEditor} aria-label="Live manuscript editor"><header className={styles.sideHead}><div><strong>{artworkChapter.title || "Chapter"}</strong><small>Live manuscript · changes update preview</small></div><button type="button" className={styles.focusButton} onClick={()=>setEditing(false)}>Close</button></header><div className={styles.editSurface}><ManuscriptFormat key={artworkChapter.id} chapter={artworkChapter} onChange={onChapterChange}/></div></aside>}
       <section className={styles.viewer} aria-label="Reading room" onKeyDown={event => {
-        if (event.target !== event.currentTarget) return;
+        if (event.target !== event.currentTarget && event.target !== stage.current) return;
+        if(event.target===stage.current && stage.current.scrollWidth>stage.current.clientWidth+2)return;
         if (event.key === "ArrowLeft") { event.preventDefault(); go(pageWindow.previous); }
         if (event.key === "ArrowRight") { event.preventDefault(); go(pageWindow.next); }
       }} tabIndex={0}>
         <div className={styles.readerToolbar} ref={toolbar}>
           <div className={styles.readerHead}>
             <div><span className={styles.eyebrow}>Reading room</span><h2>{book.title || "Book preview"}</h2></div>
-            <div className={styles.readerHeadActions}><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("book")}>Print book size</button><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("letter")}>Print full page</button><span className={styles.trimLabel}>{trim.width} × {trim.height} in · {Math.round(scale * 100)}%</span><button type="button" className={styles.focusButton} aria-pressed={focus} onClick={()=>{if(focus){setEditing(false);setTool(null);}setFocus(value=>!value);}}>{focus ? "Exit expanded view" : "Expand preview"}</button></div>
+            <div className={styles.readerHeadActions}><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("book")}>Print book size</button><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("letter")}>Print full page</button><span className={styles.trimLabel}>{trim.width} × {trim.height} in</span><button type="button" className={styles.focusButton} aria-pressed={focus} onClick={()=>{if(focus){setEditing(false);setTool(null);}setFocus(value=>!value);}}>{focus ? "Exit expanded view" : "Expand preview"}</button></div>
           </div>
           <div className={styles.readerControls}>
             <label><span className={styles.srOnly}>Preview scope</span><select value={scope} disabled={editing} onChange={event=>setScope(event.target.value as typeof scope)}><option value="chapter">Current chapter</option><option value="book">Whole book</option></select></label>
             {scope === "chapter" && chapter && <label className={styles.chapterSelect}><span className={styles.srOnly}>Preview chapter</span><select value={chapter.id} onChange={event=>setPreviewChapterId(event.target.value)}>{chapters.map((item,index)=><option key={item.id} value={item.id}>{sectionLabel(chapters,index)}{item.title && item.title!==sectionLabel(chapters,index)?" · "+item.title:""}</option>)}</select></label>}
             <label><span className={styles.srOnly}>Page view</span><select value={display} onChange={event=>setDisplay(event.target.value as typeof display)}><option value="spread">Facing pages</option><option value="single">Single page</option></select></label>
-            <label><span className={styles.srOnly}>Preview zoom</span><select value={manualZoom === null ? fit : "custom"} onChange={event=>{if(event.target.value==="custom")setManualZoom(zoomPercent);else {setManualZoom(null);setFit(event.target.value as typeof fit);}}}><option value="screen">Fit screen</option><option value="width">Fit width</option><option value="custom">Custom zoom</option></select></label>
-            <div className={styles.zoomControl} aria-label="Book preview size"><button type="button" className={styles.focusButton} aria-label="Zoom out" disabled={zoomPercent<=5} onClick={()=>setManualZoom(Math.max(5,zoomPercent-5))}>−</button><input type="range" min={5} max={150} step={1} value={Math.max(5,zoomPercent)} aria-label="Book preview zoom percentage" onChange={event=>setManualZoom(Number(event.target.value))}/><button type="button" className={styles.focusButton} aria-label="Zoom in" disabled={zoomPercent>=150} onClick={()=>setManualZoom(Math.min(150,zoomPercent+5))}>+</button><output>{zoomPercent}%</output><button type="button" className={styles.focusButton} onClick={()=>{setManualZoom(null);setFit("screen");}} title="Fit both pages on screen">Fit</button></div>
+            <label><span className={styles.srOnly}>Preview zoom</span><select value={manualZoom === null ? fit : "custom"} onChange={event=>{if(event.target.value==="custom")setManualZoom(zoomPercent);else {setManualZoom(null);setFit(event.target.value as typeof fit);}}}><option value="screen">Fit page</option><option value="width">Fit width</option><option value="custom">Custom</option></select></label>
+
           </div>
           <div className={styles.readerStatus}>
             <label className={styles.outlineToggle}><input type="checkbox" checked={includeOutlines} onChange={event=>setIncludeOutlines(event.target.checked)}/> Outline pages</label>
@@ -440,11 +453,11 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
               <span aria-live="polite">{ready?pageLabel:"Laying out pages…"}</span>
               <button type="button" aria-label={spread?"Next spread":"Next page"} disabled={!ready || pageWindow.next < 0} onClick={()=>go(pageWindow.next)}><Icon name="chevron" size={15} className={styles.next}/></button>
             </div>
-            <span className={styles.countLabel}>{ready ? pluralPages(pages.length) : "Measuring"}</span>
+            <div className={styles.zoomControl} aria-label="Preview zoom"><button type="button" className={styles.zoomStep} aria-label="Zoom out" disabled={zoomPercent<=zoomMin} onClick={()=>setManualZoom(Math.max(zoomMin,zoomPercent-5))}>−</button><input type="range" min={zoomMin} max={150} step={1} value={zoomPercent} aria-label="Book preview zoom percentage" onChange={event=>setManualZoom(Number(event.target.value))}/><button type="button" className={styles.zoomStep} aria-label="Zoom in" disabled={zoomPercent>=150} onClick={()=>setManualZoom(Math.min(150,zoomPercent+5))}>+</button><output>{zoomPercent}%</output><button type="button" className={styles.zoomFit} onClick={()=>{setManualZoom(null);setFit("screen");}} title="Fit pages to reading area">Fit</button></div>
           </div>
         </div>
-        <div className={styles.stage} data-display={display} ref={stage} aria-busy={chapters.length > 0 && !ready}>
-          {page ? <div className={styles.zoomCanvas} style={{width:Math.max(dimensions.width,spreadWidth*scale),height:pageHeight*scale}}><div className={styles.spread} data-display={display}>{spread?<>{renderPage(leftPage,"left")}{renderPage(rightPage,"right")}</>:renderPage(page,"single")}</div></div>
+        <div className={styles.stage} data-display={display} ref={stage} tabIndex={0} aria-label="Scrollable book pages" aria-busy={chapters.length > 0 && !ready}>
+          {page ? <div className={styles.canvasSpace}><div className={styles.zoomCanvas} style={{width:spreadWidth*scale,height:pageHeight*scale}}><div className={styles.spread} data-display={display}>{spread?<>{renderPage(leftPage,"left")}{renderPage(rightPage,"right")}</>:renderPage(page,"single")}</div></div></div>
             : <div className={styles.empty}><Icon name="book" size={30}/><p>{!ready?"Laying out your pages…":scope==="chapter"&&chapter&&!chapter.body.trim()?"This chapter is an outline. Turn on Outline pages to design its opening.":"No written pages yet. Add manuscript text or turn on Outline pages."}</p></div>}
         </div>
         <div className={styles.readerFoot}>
