@@ -108,7 +108,20 @@
 
 /* Keep the opening initial in the same layout context in the probe and on paper. */
 .paragraph[data-drop-cap=true] { display:flow-root; text-indent:0; }
-.paragraph[data-drop-cap=true]::first-letter { float:left; font-family:var(--heading-font); font-size:2.45em; font-weight:600; line-height:.82; margin:0 .12em 0 0; }
+.paragraph[data-drop-cap=true]::first-letter {
+  float:left; font-family:Garamond,"EB Garamond",Georgia,serif; font-size:2.45em;
+  font-weight:400; line-height:calc(var(--paper-leading) * .78);
+  margin:0 .14em 0 0; color:inherit;
+}
+/* Native initial-letter aligns cap height and baseline to two lines of the
+   surrounding type, independently of the chosen body font or leading. */
+@supports (initial-letter: 2 2) or (-webkit-initial-letter: 2 2) {
+  .paragraph[data-drop-cap=true]::first-letter {
+    float:none; font-size:inherit; line-height:normal;
+    -webkit-initial-letter:2 2; initial-letter:2 2;
+    margin:0 .14em 0 0;
+  }
+}
 .preview[data-focus=true] { position:fixed; inset:0; z-index:1000; max-width:none; overflow:auto; background:var(--read-soft); padding:10px 18px; }
 .preview[data-focus=true] .designLayout { grid-template-columns:minmax(0,1fr); }
 .preview[data-focus=true] .designer { display:none; }
