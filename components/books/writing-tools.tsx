@@ -226,12 +226,8 @@ function VisionBoard({
 
   return (
     <section className={styles.panel} aria-label="Vision board">
-      <PanelIntro icon="image" title="See your story">Keep faces, settings, and visual references beside your draft.</PanelIntro>
-      <input type="file" ref={fileInput} accept={acceptedImageTypes.join(",")} onChange={upload} hidden/>
-      <button className={styles.upload} type="button" onClick={() => fileInput.current?.click()} disabled={uploading || book.images.length >= 250}>
-        <Icon name="upload" size={22}/>
-        <span><strong>{uploading ? "Adding image…" : "Add an image"}</strong><small>JPEG, PNG, WebP, or GIF. Large stills resize automatically.</small></span>
-      </button>
+      <input id="inkfox-vision-upload" type="file" ref={fileInput} accept={acceptedImageTypes.join(",")} onChange={upload} disabled={uploading || book.images.length >= 250} hidden/>
+      {uploading && <p role="status">Adding image…</p>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {book.images.length === 0 && <p className={styles.empty}>Your references will appear here as you add them.</p>}
       <div className={styles.board}>
