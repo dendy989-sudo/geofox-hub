@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Icon } from "@/components/admin/icons";
 import type { Book, BookFormat, Chapter, ChapterArt, InteriorDesign } from "@/lib/books/model";
 import { sectionLabel } from "@/lib/books/model";
@@ -9,7 +9,7 @@ import { bookTrims, fitPageScale, hasCornerArt, hasHeadingArt, hasWatermark, pre
 import { InteriorControls, fontOptions } from "./interior-controls";
 import { BookOrnament } from "./book-ornaments";
 import { runs, styleRun, sliceStyles, messageRole, messageParagraphStyle, type TextStyle } from "@/lib/books/text-styles";
-import { StyledText } from "./manuscript-format";
+import { StyledText, ManuscriptFormat } from "./manuscript-format";
 import styles from "./book-preview.module.css";
 
 type PageParagraph = { text: string; indent: boolean; scene: boolean; dropCap: boolean; formatting?: TextStyle[]; messageRole?: "header" | "body" };
@@ -148,16 +148,22 @@ function pluralPages(count: number) {
   return `${count.toLocaleString()} ${count === 1 ? "page" : "pages"}`;
 }
 
-export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
+type PreviewTool = "notes" | "vision" | "assistant";
+export function BookPreview({ book, activeChapterId, format, onFormatChange, onChapterChange, renderTools, onClose }: {
   book: Book;
   activeChapterId?: string;
   format: BookFormat;
   onFormatChange: (format: BookFormat) => void;
+  onChapterChange: (chapter: Chapter) => void;
+  renderTools: (tool: PreviewTool, chapterId?: string) => ReactNode;
+  onClose: () => void;
 }) {
   const [scope, setScope] = useState<"chapter" | "book">("chapter");
   const [display, setDisplay] = useState<"spread" | "single">("spread");
   const [fit, setFit] = useState<"screen" | "width">("screen");
   const [focus, setFocus] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [tool, setTool] = useState<PreviewTool | "design" | null>(null);
   const [includeOutlines, setIncludeOutlines] = useState(false);
   const [previewChapterId, setPreviewChapterId] = useState<string | undefined>();
   const [dimensions, setDimensions] = useState({ width: 660, height: 400 });
@@ -192,7 +198,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
     window.addEventListener("resize", measure);
     measure();
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
-  }, [focus]);
+  }, [focus, editing, tool]);
 
   useEffect(() => {
     if (!focus) return;
@@ -254,6 +260,19 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
   const pageLabel = visibleNumbers.length === 2 ? "Pages " + visibleNumbers.join("–") : visibleNumbers.length ? "Page " + visibleNumbers[0] : "—";
   const artworkChapter = scope === "chapter" ? chapter : chapters.find(item => item.id === (page?.chapterId || visiblePages.find(item => !item.blank)?.chapterId)) ?? chapter;
   const openingWarning = pages.some(item => item.overflow);
+  function toggleEditing() {
+    if (!editing && artworkChapter) {
+      if (scope === "book") {
+        setPreviewChapterId(artworkChapter.id);
+        setScope("chapter");
+        const localIndex=pages.filter(p=>p.chapterId===artworkChapter.id && !p.blank && p.number<(page?.number??0)).length;
+        setCursor({key:`${bookId}/${artworkChapter.id}/${includeOutlines}`,index:localIndex});
+      }
+      setFocus(true);
+    }
+    setEditing(value=>!value);
+  }
+  function toggleTool(next: PreviewTool | "design") { setTool(old=>old===next?null:next); setFocus(true); }
   const pageStyles = {
     "--paper-width": pageWidth + "px", "--paper-height": pageHeight + "px",
     "--paper-text-width": bodyWidth + "px", "--paper-scale": scale,
@@ -358,8 +377,14 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
     </article>;
   }
 
-  return <section aria-label="Manuscript layout" className={styles.preview} data-focus={focus} style={pageStyles}>
+  return <section aria-label="Manuscript layout" className={styles.preview} data-focus={focus} data-editing={editing} data-tool={tool??"none"} style={pageStyles}>
+    <div className={styles.previewActions} aria-label="Preview workspace tools">
+      <button type="button" className={styles.focusButton} aria-pressed={editing} disabled={!artworkChapter} onClick={toggleEditing}>{editing?"Hide editor":"Edit manuscript"}</button>
+      {([["notes","Notes"],["vision","Vision board"],["assistant","AI assistant"],["design","Book design"]] as const).map(([id,label])=><button key={id} type="button" className={styles.focusButton} aria-pressed={tool===id} onClick={()=>toggleTool(id)}>{label}</button>)}
+      <button type="button" className={styles.focusButton} onClick={onClose}>Close preview</button>
+    </div>
     <div className={styles.designLayout}>
+      {editing && artworkChapter && <aside className={styles.liveEditor} aria-label="Live manuscript editor"><header className={styles.sideHead}><div><strong>{artworkChapter.title || "Chapter"}</strong><small>Live manuscript · changes update preview</small></div><button type="button" className={styles.focusButton} onClick={()=>setEditing(false)}>Close</button></header><div className={styles.editSurface}><ManuscriptFormat key={artworkChapter.id} chapter={artworkChapter} onChange={onChapterChange}/></div></aside>}
       <section className={styles.viewer} aria-label="Reading room" onKeyDown={event => {
         if (event.target !== event.currentTarget) return;
         if (event.key === "ArrowLeft") { event.preventDefault(); go(pageWindow.previous); }
@@ -371,7 +396,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
             <div className={styles.readerHeadActions}><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("book")}>Print book size</button><button type="button" className={styles.focusButton} disabled={!ready || !printChapterPages.length} onClick={()=>void printChapter("letter")}>Print full page</button><span className={styles.trimLabel}>{trim.width} × {trim.height} in · {Math.round(scale * 100)}%</span><button type="button" className={styles.focusButton} aria-pressed={focus} onClick={()=>setFocus(value=>!value)}>{focus ? "Exit expanded view" : "Expand preview"}</button></div>
           </div>
           <div className={styles.readerControls}>
-            <label><span className={styles.srOnly}>Preview scope</span><select value={scope} onChange={event=>setScope(event.target.value as typeof scope)}><option value="chapter">Current chapter</option><option value="book">Whole book</option></select></label>
+            <label><span className={styles.srOnly}>Preview scope</span><select value={scope} disabled={editing} onChange={event=>setScope(event.target.value as typeof scope)}><option value="chapter">Current chapter</option><option value="book">Whole book</option></select></label>
             {scope === "chapter" && chapter && <label className={styles.chapterSelect}><span className={styles.srOnly}>Preview chapter</span><select value={chapter.id} onChange={event=>setPreviewChapterId(event.target.value)}>{chapters.map((item,index)=><option key={item.id} value={item.id}>{sectionLabel(chapters,index)}{item.title && item.title!==sectionLabel(chapters,index)?" · "+item.title:""}</option>)}</select></label>}
             <label><span className={styles.srOnly}>Page view</span><select value={display} onChange={event=>setDisplay(event.target.value as typeof display)}><option value="spread">Facing pages</option><option value="single">Single page</option></select></label>
             <label><span className={styles.srOnly}>Preview zoom</span><select value={fit} onChange={event=>setFit(event.target.value as typeof fit)}><option value="screen">Fit screen</option><option value="width">Fit width</option></select></label>
@@ -394,7 +419,8 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
           {openingWarning ? <span role="alert" className={styles.layoutWarning}>One or more chapter openings are too tall. Reduce title size, top spacing, hint length or margins.</span> : <span>Estimated print layout · settings do not change your prose.</span>}
         </div>
       </section>
-      <InteriorControls format={format} design={design} chapter={artworkChapter} onChange={onFormatChange}/>
+      {tool === "design" || (!focus && !editing && !tool) ? <InteriorControls format={format} design={design} chapter={artworkChapter} onChange={onFormatChange}/> : null}
+      {tool && tool !== "design" && <aside className={styles.liveTools} aria-label={tool}><header className={styles.sideHead}><strong>{tool==="vision"?"Vision board":tool==="assistant"?"AI assistant":"Notes"}</strong>{tool==="vision"&&<button type="button" className={styles.focusButton} aria-label="Add an image" title="Add an image" disabled={book.images.length>=250} onClick={()=>document.getElementById("inkfox-vision-upload")?.click()}>+</button>}<button type="button" className={styles.focusButton} onClick={()=>setTool(null)}>Close</button></header>{renderTools(tool,artworkChapter?.id)}</aside>}
     </div>
     <div hidden aria-hidden="true" ref={printSource} style={pageStyles}>{printChapterPages.map(item=>renderPage(item,item.number%2===0?"left":"right"))}</div>
     <div className={`${styles.pageBody} ${styles.probe}`} aria-hidden="true" ref={probe}/>
