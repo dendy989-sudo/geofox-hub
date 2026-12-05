@@ -140,6 +140,7 @@ const bookSchema = z.object({
   cover: z.enum(covers),
   format: formatSchema,
   chapters: z.array(chapterSchema).max(1200),
+  overviewSections: z.array(z.object({ id, title: z.string().min(1).max(180), chapterIds: z.array(id).max(1200) })).max(1200).optional(),
   entries: z.array(entrySchema).max(2000),
   notes: z.array(noteSchema).max(1000),
   historyNotes: z.string().max(32000).optional(),
