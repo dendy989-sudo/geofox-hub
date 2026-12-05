@@ -230,6 +230,9 @@ function Overview({ book, series, availableSeries, onBookChange, onOpenChapter }
           <Field label="Title">
             <input value={book.title} maxLength={180} onChange={(event) => onBookChange({ ...book, title: event.target.value })} />
           </Field>
+          <Field label="Author name">
+            <input value={book.author ?? ""} maxLength={180} placeholder="Name as it should appear in print" onChange={(event) => onBookChange({ ...book, author: event.target.value })} />
+          </Field>
           <Field label="Subtitle">
             <input value={book.subtitle} maxLength={180} onChange={(event) => onBookChange({ ...book, subtitle: event.target.value })} />
           </Field>
