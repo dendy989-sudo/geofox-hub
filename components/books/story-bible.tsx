@@ -15,9 +15,10 @@ import {
 } from "@/lib/books/model";
 import { Icon, type IconName } from "./icons";
 import { ReadableText } from "./editorial-workspace";
+import { PlotPlanning, StructurePlanning, HistoryPlanning, RevisionGrid } from "./bible-planning";
 import styles from "./story-bible.module.css";
 
-type StoryView = EntryKind | "overview" | "series";
+type StoryView = EntryKind | "overview" | "series" | "structure" | "history";
 type StoryLink = StoryEntry["links"][number];
 
 interface StoryBibleProps {
@@ -217,6 +218,7 @@ function Overview({ book, series, availableSeries, onBookChange, onOpenChapter }
           <p>Keep the book’s synopsis and chapter summaries together.</p>
         </div>
       </header>
+      <RevisionGrid book={book} onChange={onBookChange}/>
       <div className={styles.metrics}>
         <div><strong>{numbers.format(manuscriptWords)}</strong><span>Manuscript words</span></div>
         <div><strong>{numbers.format(book.chapters.length)}</strong><span>Chapters</span></div>
@@ -700,6 +702,8 @@ function StoryRecords({ view, book, series, seriesBooks, entryId, onBookChange, 
 export function StoryBible(props: StoryBibleProps) {
   const { view, book, series, entryId } = props;
   if (view === "overview") return <Overview {...props} />;
+  if (view === "structure") return <StructurePlanning {...props}/>;
+  if (view === "history") return <HistoryPlanning {...props}/>;
   const shared = view === "series";
   const detail = shared ? {
     title: "Series",
@@ -713,6 +717,7 @@ export function StoryBible(props: StoryBibleProps) {
         <div className={styles.headingMark}><Icon name={detail.icon} /></div>
         <div><h2>{detail.title}</h2><p>{detail.intro}</p></div>
       </header>
+      {view === "plot" && <PlotPlanning {...props}/>}
       {shared && <SeriesDetails {...props} />}
       {(!shared || series) && (
         <StoryRecords
