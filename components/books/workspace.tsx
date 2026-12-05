@@ -16,7 +16,7 @@ import { useLibrary } from "./use-library";
 import { WritingTools } from "./writing-tools";
 import styles from "./workspace.module.css";
 
-type BookView = "manuscript" | "planner" | "storyflow" | "storyboard" | "decisions" | "notebook" | "overview" | "series" | EntryKind;
+type BookView = "manuscript" | "planner" | "storyflow" | "storyboard" | "decisions" | "notebook" | "overview" | "series" | "structure" | "history" | EntryKind;
 type Panel = "notes" | "vision" | "preview" | "assistant";
 type CreateKind = "book" | "series";
 
@@ -287,6 +287,7 @@ export default function InkfoxWorkspace() {
             <NavButton icon="eye" active={view === "decisions"} onClick={() => { setView("decisions"); setMobileNav(false); }}>Open decisions</NavButton>
             <NavButton icon="note" active={view === "notebook"} onClick={() => { setView("notebook"); setMobileNav(false); }}>Book notebook</NavButton>
             <p className={styles.navHeading}>STORY BIBLE</p>
+            <NavButton icon="route" active={view === "structure"} onClick={() => {setView("structure");setMobileNav(false);}}>Structure</NavButton><NavButton icon="books" active={view === "history"} onClick={() => {setView("history");setMobileNav(false);}}>History</NavButton>
             {entryKinds.map(kind => <NavButton icon={entryMeta[kind].icon as IconName} color={entryMeta[kind].color} key={kind} active={view === kind}
               onClick={() => { setView(kind); setEntryId(undefined); setMobileNav(false); }}>{entryMeta[kind].title}</NavButton>)}
             {series && <><p className={styles.navHeading}>CONNECTED BOOKS</p><NavButton icon="books" active={view === "series"} onClick={() => { setView("series"); setEntryId(undefined); setMobileNav(false); }}>Series canon</NavButton></>}
