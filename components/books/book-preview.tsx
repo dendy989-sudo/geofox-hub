@@ -338,9 +338,11 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange }: {
     const blank = !item || item.blank;
     const showDecoration = Boolean(art && (item?.title || art.everyPage));
     const actualSide = side === "single" ? (item && item.number % 2 === 0 ? "left" : "right") : side;
+    const runningHeader = item && !item.title ? (item.number % 2 === 0 ? book.author?.trim() : book.title.trim()) : undefined;
     return <article className={styles.sheet} data-side={actualSide} data-single={side === "single"} data-blank={Boolean(blank)}
       aria-label={blank ? "Blank facing page" : "Book page " + (item?.number ?? "")} key={item?.number ?? side}>
       {!blank && item && <>
+        {runningHeader && <div className={styles.runningHeader} dir="auto">{runningHeader}</div>}
         {art && showDecoration && hasWatermark(art) && <div className={styles.watermark} style={{ opacity: art.opacity }}><BookOrnament motif={art.motif}/></div>}
         {art && showDecoration && hasCornerArt(art) && <><BookOrnament motif={art.motif} className={styles.cornerTop}/><BookOrnament motif={art.motif} className={styles.cornerBottom}/></>}
         <div className={styles.pageBody}>
