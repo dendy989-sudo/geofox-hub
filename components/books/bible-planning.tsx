@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sectionLabel, makeEntry, type Book, type Chapter, type Series } from "@/lib/books/model";
 import s from "./bible-planning.module.css";
 const workingThreads = [
@@ -15,8 +15,90 @@ export const revisionOptions = [["","Not assessed"],["finalized","Finalized"],["
 export function RevisionSelect({chapter,onChange}:{chapter:Chapter;onChange:(chapter:Chapter)=>void}) {
  return <select aria-label="Chapter revision status" value={chapter.revisionStatus??""} onChange={e=>onChange({...chapter,revisionStatus:(e.target.value||undefined) as Chapter["revisionStatus"]})}>{revisionOptions.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>;
 }
+type OverviewSection = NonNullable<Book["overviewSections"]>[number];
+
+function SectionEditor({ book, sections, section, onSave, onClose }: {
+  book: Book; sections: OverviewSection[]; section: OverviewSection | null;
+  onSave: (section: OverviewSection) => void; onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [title, setTitle] = useState(section?.title ?? "");
+  const [picked, setPicked] = useState<string[]>(section?.chapterIds.filter(id => book.chapters.some(c => c.id === id)) ?? []);
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => { if (node?.open) node.close(); };
+  }, []);
+  const term = query.trim().toLowerCase();
+  const rows = book.chapters.map((chapter,index)=>({chapter,label:sectionLabel(book.chapters,index)}))
+    .filter(({chapter,label})=>!term || (label+" "+chapter.title).toLowerCase().includes(term));
+  const otherSections = new Map<string,string>();
+  for (const group of sections) if(group.id!==section?.id) for(const id of group.chapterIds) otherSections.set(id,group.title);
+  return <dialog ref={dialog} className={s.sectionDialog} aria-label={section?"Edit section":"Add section"} onCancel={event=>{event.preventDefault();onClose();}}>
+    <form onSubmit={event=>{
+      event.preventDefault();
+      if(!title.trim())return;
+      onSave({id:section?.id??crypto.randomUUID(),title:title.trim(),chapterIds:book.chapters.filter(chapter=>picked.includes(chapter.id)).map(chapter=>chapter.id)});
+    }}>
+      <header className={s.sectionDialogHead}><h3>{section?"Edit section":"Add section"}</h3><button type="button" className={s.overviewButton} aria-label="Close section editor" onClick={onClose}>✕</button></header>
+      <label className={s.sectionField}>Section title<input autoFocus required maxLength={180} value={title} onChange={event=>setTitle(event.target.value)} placeholder="e.g. Part I — The beginning"/></label>
+      <div className={s.sectionPickerHead}><strong>Select chapters</strong><small>{picked.length} selected</small></div>
+      <input type="search" className={s.sectionSearch} aria-label="Find chapters" placeholder="Search chapters…" value={query} onChange={event=>setQuery(event.target.value)}/>
+      <div className={s.sectionChoices}>
+        {rows.map(({chapter,label})=>{
+          const checked=picked.includes(chapter.id);
+          const other=otherSections.get(chapter.id);
+          return <label key={chapter.id} className={s.sectionChoice} data-checked={checked}>
+            <input type="checkbox" checked={checked} onChange={()=>setPicked(old=>old.includes(chapter.id)?old.filter(id=>id!==chapter.id):[...old,chapter.id])}/>
+            <span><strong>{label}</strong>{chapter.title!==label&&chapter.title&&<small>{chapter.title}</small>}{other&&<small>{checked?"Move from ":"Currently in "}{other}</small>}</span>
+          </label>;
+        })}
+        {!rows.length&&<p>No matching chapters.</p>}
+      </div>
+      <p className={s.sectionHint}>Chapters can belong to one section at a time. Moving them here only changes this overview, not the manuscript order.</p>
+      <footer className={s.sectionDialogFoot}><button type="button" className={s.overviewButton} onClick={onClose}>Cancel</button><button type="submit" className={s.overviewPrimary} disabled={!title.trim()}>Save section</button></footer>
+    </form>
+  </dialog>;
+}
+
 export function RevisionGrid({book,onChange}:{book:Book;onChange:(book:Book)=>void}) {
- return <section className={s.card}><h3>Chapter revision progress</h3><div className={s.legend}>{revisionOptions.map(([v,l])=><span key={v} data-status={v}>{l}</span>)}</div><div className={s.blocks}>{book.chapters.map((c,i)=><div key={c.id} data-status={c.revisionStatus??""}><strong>{sectionLabel(book.chapters,i)}</strong><small>{c.title}</small><RevisionSelect chapter={c} onChange={next=>onChange({...book,chapters:book.chapters.map(x=>x.id===c.id?next:x)})}/></div>)}</div></section>;
+ const [view,setView]=useState<"grid"|"sections">("grid");
+ const [editor,setEditor]=useState<{section:OverviewSection|null}|null>(null);
+ const sections=book.overviewSections??[];
+ const assigned=new Set(sections.flatMap(section=>section.chapterIds));
+ const rows=book.chapters.map((chapter,index)=>({chapter,label:sectionLabel(book.chapters,index)}));
+ const unassigned=rows.filter(({chapter})=>!assigned.has(chapter.id));
+ function saveSection(section:OverviewSection){
+   const selected=new Set(section.chapterIds);
+   const next=sections.map(group=>group.id===section.id?section:{...group,chapterIds:group.chapterIds.filter(id=>!selected.has(id))});
+   if(!next.some(group=>group.id===section.id))next.push(section);
+   onChange({...book,overviewSections:next});setEditor(null);
+ }
+ function removeSection(section:OverviewSection){
+   if(!window.confirm("Remove this section? Its chapters will remain in the manuscript and become unassigned."))return;
+   onChange({...book,overviewSections:sections.filter(group=>group.id!==section.id)});
+ }
+ function chapterBlocks(items:typeof rows){
+   return <div className={s.blocks}>{items.map(({chapter,label})=><div key={chapter.id} data-status={chapter.revisionStatus??""}><strong>{label}</strong>{chapter.title&&chapter.title!==label&&<small>{chapter.title}</small>}<RevisionSelect chapter={chapter} onChange={next=>onChange({...book,chapters:book.chapters.map(x=>x.id===chapter.id?next:x)})}/></div>)}</div>;
+ }
+ return <section className={s.card} aria-label="Chapter revision progress">
+   <div className={s.overviewHead}>
+     <div><h3>Chapter revision progress</h3><div className={s.overviewSubtitle}>Track chapters in a single grid or your own named sections.</div></div>
+     <div className={s.overviewActions}><div className={s.overviewTabs} role="group" aria-label="Chapter overview view"><button type="button" aria-pressed={view==="grid"} onClick={()=>setView("grid")}>Grid view</button><button type="button" aria-pressed={view==="sections"} onClick={()=>setView("sections")}>Sections view</button></div>{view==="sections"&&<button type="button" className={s.overviewPrimary} disabled={sections.length>=1200} onClick={()=>setEditor({section:null})}>+ Add section</button>}</div>
+   </div>
+   <div className={s.legend}>{revisionOptions.map(([v,l])=><span key={v} data-status={v}>{l}</span>)}</div>
+   {view==="grid"?chapterBlocks(rows):<div className={s.sectionGroups}>
+     {!sections.length&&<div className={s.sectionEmpty}><strong>No sections yet</strong><p>Create a section and choose the chapters you want to see together.</p><button type="button" className={s.overviewPrimary} onClick={()=>setEditor({section:null})}>+ Add section</button></div>}
+     {sections.map(section=>{
+       const items=rows.filter(({chapter})=>section.chapterIds.includes(chapter.id));
+       const done=items.filter(({chapter})=>chapter.revisionStatus==="finalized").length;
+       return <section key={section.id} className={s.chapterGroup}><header className={s.groupHead}><div><h4>{section.title}</h4><small>{items.length} {items.length===1?"chapter":"chapters"} · {done} finalized</small></div><div className={s.groupActions}><button type="button" className={s.overviewButton} onClick={()=>setEditor({section})}>Edit</button><button type="button" className={s.overviewButton} aria-label={"Remove section "+section.title} onClick={()=>removeSection(section)}>Remove</button></div></header>{items.length?chapterBlocks(items):<p className={s.sectionHint}>No chapters selected.</p>}</section>;
+     })}
+     {unassigned.length>0&&<section className={s.chapterGroup} data-unassigned="true"><header className={s.groupHead}><div><h4>Unassigned chapters</h4><small>{unassigned.length} remaining</small></div></header>{chapterBlocks(unassigned)}</section>}
+   </div>}
+   {editor&&<SectionEditor book={book} sections={sections} section={editor.section} onSave={saveSection} onClose={()=>setEditor(null)}/>}
+ </section>;
 }
 type Props={book:Book;series:Series|null;onBookChange:(book:Book)=>void;onSeriesChange:(series:Series)=>void;onOpenChapter?:(id:string)=>void};
 export function PlotPlanning({book,series,onBookChange}:Props){
