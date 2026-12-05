@@ -356,3 +356,11 @@
 .chapterWorkspace .draftReading p { margin:0 0 1em; }
 .chapterWorkspace .draftReading p:last-child { margin-bottom:0; }
 .chapterWorkspace .documentToolbar { border-bottom:1px solid var(--ink-line); justify-content:flex-end; }
+
+/* Visually distinct reading mode, without changing stored manuscript text. */
+.chapterWorkspace .draftReading { max-width:76ch; margin:0 auto; font-size:19px; line-height:1.85; color:#302c3b; white-space:normal; }
+.chapterWorkspace .draftReading p { white-space:pre-wrap; margin:0 0 1.15em; }
+.chapterWorkspace .draftReading p:first-child::first-letter { float:left; font-size:3em; line-height:.85; margin:.08em .13em 0 0; }
+.chapterWorkspace .manuscript[data-reading=true] .paper { background:#fffaf0; padding-block:40px; }
+.chapterWorkspace .manuscript[data-reading=false] .chapterBody { background:#fff; }
+.chapterWorkspace .documentToolbar button[aria-pressed=true] { background:#eae6f0; color:#5c5277; }
