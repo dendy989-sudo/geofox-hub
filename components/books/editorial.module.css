@@ -142,3 +142,7 @@
 .status[data-status=finished] { background:#e1eee7; color:#3e7063; }
 .chapterTable th { background:#eeeaf1; }
 .chapterTable tbody tr:hover { background:#f9f6fa; }
+
+/* Keep the chapter page-count column compact and easy to scan. */
+.chapterTable .chapterPages{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:44px;text-align:center;}
+.chapterTable th:nth-child(4){text-align:center;}
