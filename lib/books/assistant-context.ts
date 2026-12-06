@@ -90,7 +90,7 @@ function bookDocuments(book: Book): Document[] {
       summary: book.summary, fields: { subtitle: book.subtitle, genre: book.genre, format: book.format, seriesOrder: book.seriesOrder },
     },
     ...book.entries.map((entry) => entryDocument(entry, owner)),
-    ...book.notes.map((note): Document => ({ ...owner, id: note.id, title: note.title || "Untitled note", kind: "note", body: note.body })),
+    ...book.notes.map((note): Document => ({ ...owner, id: note.id, title: note.title || "Untitled note", kind: "note", body: note.body, fields: { noteScope: note.chapterId ? "chapter" : "book", chapterId: note.chapterId ?? null } })),
     ...book.images.map((image): Document => ({
       ...owner, id: image.id, title: image.title || "Vision board image", kind: "board", summary: image.caption,
       fields: { entryId: image.entryId },
@@ -237,6 +237,7 @@ export function buildStoryContext(library: Library, input: ScopeInput) {
   if (series) {
     documents.push({ id: series.id, bookId: null, title: series.title || "Untitled series", kind: "series", summary: series.summary });
     documents.push(...series.entries.map((entry) => entryDocument(entry, { bookId: null })));
+    documents.push(...(series.notes ?? []).map((note): Document => ({ id: note.id, bookId: null, title: note.title || "Untitled series note", kind: "note", body: note.body, fields: { noteScope: "series" } })));
   }
   documents.push(...books.flatMap(bookDocuments));
   const briefs: Brief[] = [];
@@ -255,6 +256,7 @@ export function buildStoryContext(library: Library, input: ScopeInput) {
   if (chapter?.povId) linkedIds.add(chapter.povId);
   if (chapter?.locationId) linkedIds.add(chapter.locationId);
   if (chapter) {
+    for (const note of selectedBook.notes) if (note.chapterId === chapter.id) linkedIds.add(note.id);
     for (const entry of selectedBook.entries) {
       const { chapterId, setupChapterId, payoffChapterId } = entry.fields;
       if ([chapterId, setupChapterId, payoffChapterId].includes(chapter.id)) linkedIds.add(entry.id);
