@@ -1,7 +1,7 @@
 "use client";
 import {useLayoutEffect,useRef,useState} from "react";
 import type {Chapter} from "@/lib/books/model";
-import {runs,styleRun,adjustStyles,type TextStyle} from "@/lib/books/text-styles";
+import {runs,styleRun,adjustStyles,insertSceneBreak,type TextStyle} from "@/lib/books/text-styles";
 import s from "./workspace.module.css";
 export function StyledText({text,styles}:{text:string;styles?:TextStyle[]}){
  return <>{runs(text,styles).map((r,i)=><span key={i} style={styleRun(r.kinds,r.text)}>{r.text}</span>)}</>;
@@ -10,6 +10,8 @@ export function ManuscriptFormat({chapter,onChange}:{chapter:Chapter;onChange:(c
  const editor=useRef<HTMLDivElement>(null);
  const selection=useRef<[number,number]>([0,0]);
  const [selected,setSelected]=useState(false);
+ const [hasCaret,setHasCaret]=useState(false);
+ const [insertError,setInsertError]=useState("");
  const snapshot=useRef("");
  function liveSelection(): [number,number] | null {
   const el=editor.current,sel=window.getSelection();
@@ -26,8 +28,8 @@ export function ManuscriptFormat({chapter,onChange}:{chapter:Chapter;onChange:(c
  }
  function remember(){
   const range=liveSelection();
-  if(range){selection.current=range;setSelected(range[0]!==range[1]);}
-  else setSelected(false);
+  if(range){selection.current=range;setHasCaret(true);setSelected(range[0]!==range[1]);}
+  else {setHasCaret(false);setSelected(false);}
  }
  const pending=useRef<{body:string;range:[number,number]}|null>(null);
  const lastFormatting=useRef<{body:string;styles:TextStyle[]}|null>(null);
@@ -57,6 +59,19 @@ export function ManuscriptFormat({chapter,onChange}:{chapter:Chapter;onChange:(c
   if(kind!=="clear"&&!remove)next.push({start,end,kind});
   if(next.length<=10000){lastFormatting.current={body:chapter.body,styles:old};onChange({...chapter,textStyles:next});}
  }
+ function addSceneBreak(){
+  const captured=pending.current;pending.current=null;
+  const range=liveSelection()??(captured?.body===chapter.body?captured.range:null);
+  if(!range)return;
+  // Insert after the selection, rather than replacing any highlighted prose.
+  const next=insertSceneBreak(chapter.body,range[1],chapter.textStyles);
+  if(next.body.length>500000||next.textStyles.length>10000){setInsertError("This chapter has reached its editing limit.");return;}
+  setInsertError("");
+  lastFormatting.current=null;
+  editor.current?.focus({preventScroll:true});
+  selection.current=[next.caret,next.caret];
+  onChange({...chapter,body:next.body,textStyles:next.textStyles});
+ }
  function input(){
   const el=editor.current;if(!el)return;
   pending.current=null;
@@ -65,5 +80,5 @@ export function ManuscriptFormat({chapter,onChange}:{chapter:Chapter;onChange:(c
   const textStyles=adjustStyles(chapter.body,body,chapter.textStyles);
   onChange({...chapter,body,textStyles});
  }
- return <><div className={s.formatBar} aria-label="Text formatting">{([["bold","B","Bold"],["italic","I","Italic"],["underline","U","Underline"],["message","Text message","Text message"],["clear","Clear","Clear formatting"]] as const).map(([kind,label,title])=><button type="button" key={kind} title={title} aria-label={title} disabled={!selected} data-format={kind} onMouseDown={e=>{const range=liveSelection();pending.current=range?{body:chapter.body,range}:null;e.preventDefault();}} onClick={()=>apply(kind)}>{label}</button>)}<button type="button" disabled={!lastFormatting.current||lastFormatting.current.body!==chapter.body} onMouseDown={e=>e.preventDefault()} onClick={()=>{const old=lastFormatting.current;if(old?.body===chapter.body){lastFormatting.current=null;onChange({...chapter,textStyles:old.styles});}}}>Undo format</button><small>Highlight text to format</small></div><div ref={editor} className={s.richDraft} contentEditable suppressContentEditableWarning role="textbox" aria-label="Chapter draft" aria-multiline="true" onMouseUp={remember} onKeyUp={remember} onInput={input} onPaste={e=>{e.preventDefault();document.execCommand("insertText",false,e.clipboardData.getData("text/plain"));}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();document.execCommand("insertText",false,"\n");}}}/></>;
+ return <><div className={s.formatBar} aria-label="Text formatting">{([["bold","B","Bold"],["italic","I","Italic"],["underline","U","Underline"],["message","Text message","Text message"],["clear","Clear","Clear formatting"]] as const).map(([kind,label,title])=><button type="button" key={kind} title={title} aria-label={title} disabled={!selected} data-format={kind} onMouseDown={e=>{const range=liveSelection();pending.current=range?{body:chapter.body,range}:null;e.preventDefault();}} onClick={()=>apply(kind)}>{label}</button>)}<button type="button" className={s.sceneBreakAction} title="Insert a scene break at the cursor or after selected text" disabled={!hasCaret} onMouseDown={e=>{const range=liveSelection();pending.current=range?{body:chapter.body,range}:null;e.preventDefault();}} onClick={addSceneBreak}><span aria-hidden="true">◇</span> Scene break</button><button type="button" disabled={!lastFormatting.current||lastFormatting.current.body!==chapter.body} onMouseDown={e=>e.preventDefault()} onClick={()=>{const old=lastFormatting.current;if(old?.body===chapter.body){lastFormatting.current=null;onChange({...chapter,textStyles:old.styles});}}}>Undo format</button><small>Highlight text to format</small></div>{insertError&&<p role="alert" className={s.sceneInsertError}>{insertError}</p>}<div ref={editor} className={s.richDraft} contentEditable suppressContentEditableWarning role="textbox" aria-label="Chapter draft" aria-multiline="true" onMouseUp={remember} onKeyUp={remember} onInput={input} onPaste={e=>{e.preventDefault();document.execCommand("insertText",false,e.clipboardData.getData("text/plain"));}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();document.execCommand("insertText",false,"\n");}}}/></>;
 }
