@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Icon } from "@/components/admin/icons";
 import type { Book, BookFormat, Chapter, ChapterArt, InteriorDesign } from "@/lib/books/model";
 import { sectionLabel, wordCount } from "@/lib/books/model";
-import { estimateFinalPages } from "@/lib/books/page-estimates";
+import { estimateFinalPages, summarizePages } from "@/lib/books/page-estimates";
 import { facingWindow } from "@/lib/books/preview-spreads";
 import { bookTrims, fitPageScale, hasCornerArt, hasHeadingArt, hasWatermark, prepareParagraphs, sceneBreakText, resolveChapterArt, resolveDesign } from "@/lib/books/interior-design";
 import { InteriorControls, fontOptions } from "./interior-controls";
@@ -195,18 +195,25 @@ function pageStyleVariables(format: BookFormat, design: InteriorDesign, scale = 
   } as CSSProperties;
 }
 
-export function BookPageStats({book,onChange}:{book:Book;onChange:(book:Book)=>void}) {
+type BookPageCounts = { total: number; byChapter: ReadonlyMap<string, number> };
+const PageCountsContext = createContext<BookPageCounts | null>(null);
+
+export function useBookPageCounts() {
+  return useContext(PageCountsContext);
+}
+
+export function chapterPageCount(chapter: Chapter, counts: BookPageCounts | null): number | null {
+  return chapter.body.trim() ? counts?.byChapter.get(chapter.id) ?? null : 0;
+}
+
+export function BookPageCountProvider({book,children}:{book:Book;children:ReactNode}) {
   const probe=useRef<HTMLDivElement>(null);
   const cache=useRef<PreviewLayout|null>(null);
   const [layout,setLayout]=useState<PreviewLayout|null>(null);
-  const [goal,setGoal]=useState(book.targetWordCount?.toString()??"");
   const {chapters,format}=book;
   const design=useMemo(()=>resolveDesign(format),[format]);
   const formatKey=JSON.stringify(format)+"/false";
   const bodyHeight=(bookTrims[format.trim].height-design.marginTop-design.marginBottom)*96;
-  const words=useMemo(()=>chapters.reduce((sum,chapter)=>sum+wordCount(chapter.body),0),[chapters]);
-  const written=chapters.filter(chapter=>chapter.body.trim()).length;
-  useEffect(()=>setGoal(book.targetWordCount?.toString()??""),[book.id,book.targetWordCount]);
   useEffect(()=>{
     const node=probe.current;
     if(!node)return;
@@ -235,7 +242,21 @@ export function BookPageStats({book,onChange}:{book:Book;onChange:(book:Book)=>v
     },120);
     return()=>{cancelled=true;window.clearTimeout(timer);cancelAnimationFrame(frame);node.replaceChildren();};
   },[book.id,chapters,formatKey,bodyHeight,design,format.font,format.size]);
-  const current=layout?.bookId===book.id&&layout.formatKey===formatKey&&layout.chapters===chapters?layout.pages.length:null;
+  const counts=useMemo(()=>layout?.bookId===book.id&&layout.formatKey===formatKey&&layout.chapters===chapters?summarizePages(layout.pages):null,[layout,book.id,formatKey,chapters]);
+  return <PageCountsContext.Provider value={counts}>
+    <div aria-hidden="true" ref={probe} className={styles.pageBody+" "+styles.probe} style={pageStyleVariables(format,design)}/>
+    {children}
+  </PageCountsContext.Provider>;
+}
+
+export function BookPageStats({book,onChange}:{book:Book;onChange:(book:Book)=>void}) {
+  const counts=useBookPageCounts();
+  const [goal,setGoal]=useState(book.targetWordCount?.toString()??"");
+  const {chapters,format}=book;
+  const words=useMemo(()=>chapters.reduce((sum,chapter)=>sum+wordCount(chapter.body),0),[chapters]);
+  const written=chapters.filter(chapter=>chapter.body.trim()).length;
+  useEffect(()=>setGoal(book.targetWordCount?.toString()??""),[book.id,book.targetWordCount]);
+  const current=counts?.total??null;
   const estimated=current===null?null:estimateFinalPages(current,words,written,chapters.length,book.targetWordCount);
   const saveGoal=()=>{
     const value=goal.trim()?Number(goal):undefined;
@@ -249,7 +270,6 @@ export function BookPageStats({book,onChange}:{book:Book;onChange:(book:Book)=>v
       <div><span>Estimated final pages</span><strong>{estimated===null?"—":"~"+estimated.toLocaleString("en-US")}</strong><small>{book.targetWordCount?"Based on your final word-count goal":written<chapters.length?"Based on average length of written chapters":"All planned chapters have text; revisions may change this"}</small></div>
     </div>
     <div className={styles.pageGoal}><label>Final word-count goal (optional)<input type="number" min={1} max={10000000} step={1} value={goal} placeholder="e.g. 120000" onChange={event=>setGoal(event.target.value)} onBlur={saveGoal} onKeyDown={event=>{if(event.key==="Enter")event.currentTarget.blur();}}/></label><small>Set a goal to project the length after revisions. Estimates exclude front or back matter not in your manuscript.</small></div>
-    <div aria-hidden="true" ref={probe} className={styles.pageBody+" "+styles.probe} style={pageStyleVariables(format,design)}/>
   </section>;
 }
 
