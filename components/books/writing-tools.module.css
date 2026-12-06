@@ -539,3 +539,24 @@
 .panel { color:var(--ink-text,#302c3b); }
 .intro { border-color:#ded8e3; background:linear-gradient(135deg,#eae6f0,#f4f0f6); }
 .primary:hover { background:#49405f; }
+
+/* Scoped writing notes, shared by the notebook and side panels. */
+.noteControls{display:grid;gap:8px;min-width:0}
+.noteScopes{display:flex;gap:3px;flex-wrap:wrap;padding:3px;border:1px solid var(--ink-line,#ded8e3);border-radius:8px;background:#efebf1}
+.noteScopes button{flex:1 1 auto;border:1px solid transparent;padding:6px 8px;border-radius:5px;background:transparent;color:var(--ink-muted,#716a7a);font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+.noteScopes button[aria-pressed=true]{border-color:#ded8e3;background:#fffefa;color:#51465e;font-weight:650}
+.noteScopes button:disabled{opacity:.4;cursor:default}
+.noteScopeLine{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.noteScopeLine small{min-width:0;color:var(--ink-muted,#716a7a);font-size:11px;overflow-wrap:anywhere}
+.noteScopeLine .secondary{min-height:30px;padding:5px 8px;white-space:nowrap;font-size:11px}
+.noteSearch{width:100%;min-width:0;box-sizing:border-box;background:#fffefa;color:#302c3b;border:1px solid #ded8e3;border-radius:7px;padding:8px 10px;font:inherit;font-size:12px}
+.scopedNoteLayout{display:grid;gap:12px;min-width:0}
+.noteCard .noteScopeTag{font-size:10px;color:#5c5277;font-weight:600}
+.panel[data-notebook=true]{padding:0;gap:16px;container-type:inline-size}
+.notebookHeading h2{font:400 30px Georgia,serif;margin:0 0 6px}
+.notebookHeading p{font-size:13px;color:#716a7a;margin:0}
+.panel[data-notebook=true] .noteControls{max-width:640px}
+.panel[data-notebook=true] .scopedNoteLayout{grid-template-columns:minmax(210px,.8fr) minmax(0,1.5fr);align-items:start}
+.panel[data-notebook=true] .notesList{max-height:65vh}
+.panel[data-notebook=true] .editor{background:#fffefa;border-color:#ded8e3}
+@container(max-width:600px){.panel[data-notebook=true] .scopedNoteLayout{grid-template-columns:minmax(0,1fr)}.panel[data-notebook=true] .notesList{max-height:240px}}
