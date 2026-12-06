@@ -13,6 +13,7 @@ import {
   type Series,
   type StoryEntry,
 } from "@/lib/books/model";
+import { BookPageStats } from "./book-preview";
 import { Icon, type IconName } from "./icons";
 import { ReadableText } from "./editorial-workspace";
 import { PlotPlanning, StructurePlanning, HistoryPlanning, RevisionGrid, revisionOptions } from "./bible-planning";
@@ -218,6 +219,7 @@ function Overview({ book, series, availableSeries, onBookChange, onOpenChapter }
           <p>Keep the book’s synopsis and chapter summaries together.</p>
         </div>
       </header>
+      <BookPageStats book={book} onChange={onBookChange}/>
       <RevisionGrid book={book} onChange={onBookChange}/>
       <div className={styles.metrics}>
         <div><strong>{numbers.format(manuscriptWords)}</strong><span>Manuscript words</span></div>
