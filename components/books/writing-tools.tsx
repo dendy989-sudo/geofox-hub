@@ -3,8 +3,10 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import type { AssistantMode as Mode, AssistantReply as Reply, AssistantScope as Scope, AssistantSource as WritingSource } from "@/lib/books/assistant-context";
-import { entryMeta, sectionLabel, type BoardImage, type Book, type Note, type Series } from "@/lib/books/model";
+import { entryMeta, type BoardImage, type Book, type Series } from "@/lib/books/model";
 import { DocumentImport } from "./document-import";
+import { Notes, type NotesChange } from "./notes";
+export { Notes, type NotesChange } from "./notes";
 import styles from "./writing-tools.module.css";
 
 type ToolPanel = "notes" | "vision" | "assistant";
@@ -57,101 +59,6 @@ function PanelIntro({ icon, title, children }: { icon: IconName; title: string; 
       <div><h3>{title}</h3><p>{children}</p></div>
     </div>
   );
-}
-
-export type NotesChange = (bookNotes: Note[], seriesNotes?: Note[]) => void;
-type NoteScope = "chapter" | "book" | "series" | "all";
-export function Notes({ book, series, activeChapterId, sourceId, onNotesChange, notebook = false }: {
-  book: Book; series: Series | null; activeChapterId?: string; sourceId?: string;
-  onNotesChange: NotesChange; notebook?: boolean;
-}) {
-  const chapter = book.chapters.find(item => item.id === activeChapterId);
-  const [scope,setScope] = useState<NoteScope>(notebook ? "all" : chapter ? "chapter" : "book");
-  const [activeId,setActiveId] = useState<string>();
-  const [query,setQuery] = useState("");
-  const shared = series?.notes ?? [];
-  const records = [...book.notes.map(note=>({note, shared:false})), ...shared.map(note=>({note, shared:true}))];
-  function scopeOf(record: typeof records[number]): Exclude<NoteScope,"all"> {
-    return record.shared ? "series" : record.note.chapterId ? "chapter" : "book";
-  }
-  function chapterName(id?: string|null) {
-    const index = book.chapters.findIndex(ch=>ch.id===id);
-    return index<0?"Unlinked chapter":sectionLabel(book.chapters,index);
-  }
-  function label(record: typeof records[number]) {
-    return record.shared ? "Series" : record.note.chapterId ? chapterName(record.note.chapterId) : "Full book";
-  }
-  useEffect(()=>{
-    if(!notebook){setScope(chapter?"chapter":"book");setActiveId(undefined);}
-  },[activeChapterId,notebook]);
-  useEffect(()=>{
-    if(!sourceId)return;
-    const local=book.notes.find(note=>note.id===sourceId), global=shared.find(note=>note.id===sourceId);
-    if(local||global){setScope("all");setActiveId(sourceId);setQuery("");}
-  },[sourceId,book.id,activeChapterId]);
-  const term=query.trim().toLowerCase();
-  const visible=records.filter(record=>
-    (scope==="all" || scope==="series"&&record.shared || scope==="book"&&!record.shared&&!record.note.chapterId || scope==="chapter"&&!record.shared&&!!chapter&&record.note.chapterId===chapter.id)
-    && (!term||(record.note.title+" "+record.note.body).toLowerCase().includes(term)));
-  const active=visible.find(record=>record.note.id===activeId)??visible[0];
-  const addScope=scope==="all"?(notebook?"book":chapter?"chapter":"book"):scope;
-  const limit=addScope==="series"?shared.length>=1000:book.notes.length>=1000;
-  function addNote() {
-    if(limit || addScope==="series"&&!series || addScope==="chapter"&&!chapter)return;
-    const note:Note={id:crypto.randomUUID(),title:"",body:"",...(addScope==="chapter"?{chapterId:chapter!.id}:{})};
-    if(addScope==="series")onNotesChange(book.notes,[note,...shared]);
-    else onNotesChange([note,...book.notes]);
-    setQuery("");setActiveId(note.id);
-  }
-  function editNote(changes:Partial<Pick<Note,"title"|"body">>) {
-    if(!active)return;
-    if(active.shared)onNotesChange(book.notes,shared.map(note=>note.id===active.note.id?{...note,...changes}:note));
-    else onNotesChange(book.notes.map(note=>note.id===active.note.id?{...note,...changes}:note));
-  }
-  function moveNote(destination:string) {
-    if(!active)return;
-    const moveToSeries=destination==="series";
-    if(moveToSeries&&!series || moveToSeries&&!active.shared&&shared.length>=1000 || !moveToSeries&&active.shared&&book.notes.length>=1000)return;
-    const note:Note={...active.note,chapterId:destination.startsWith("chapter:")?destination.slice(8):null};
-    const local=book.notes.filter(item=>item.id!==note.id),global=shared.filter(item=>item.id!==note.id);
-    if(moveToSeries)onNotesChange(local,[note,...global]);
-    else if(active.shared)onNotesChange([note,...local],global);
-    else onNotesChange(book.notes.map(item=>item.id===note.id?note:item));
-    setScope("all");setActiveId(note.id);setQuery("");
-  }
-  function removeNote() {
-    if(!active||!window.confirm(`Delete "${active.note.title||"Untitled note"}"?`))return;
-    if(active.shared)onNotesChange(book.notes,shared.filter(note=>note.id!==active.note.id));
-    else onNotesChange(book.notes.filter(note=>note.id!==active.note.id));
-    setActiveId(undefined);
-  }
-  return <section className={styles.panel} data-notebook={notebook} aria-label="Scoped notes">
-    {notebook&&<div className={styles.notebookHeading}><h2>Book notebook</h2><p>All your chapter, book and series notes in one place.</p></div>}
-    <div className={styles.noteControls}>
-      <div className={styles.noteScopes} role="group" aria-label="Note scope">
-        {([["chapter","Chapter"],["book","Full book"],["series","Series"],["all","All"]] as const).map(([value,title])=><button key={value} type="button" aria-pressed={scope===value} disabled={value==="chapter"&&!chapter||value==="series"&&!series} onClick={()=>{setScope(value);setActiveId(undefined);setQuery("");}}>{title}</button>)}
-      </div>
-      <div className={styles.noteScopeLine}><small>{scope==="chapter"?chapterName(chapter?.id):scope==="book"?book.title:scope==="series"?series?.title:"All notes"} · {visible.length}</small><button className={styles.secondary} type="button" disabled={limit||addScope==="series"&&!series||addScope==="chapter"&&!chapter} onClick={addNote}><Icon name="plus" size={15}/> Add note</button></div>
-      <input className={styles.noteSearch} type="search" aria-label="Search notes" placeholder="Find a note…" value={query} onChange={event=>setQuery(event.target.value)}/>
-    </div>
-    <div className={styles.scopedNoteLayout}>
-      <div className={styles.notesList} aria-label="Saved notes">
-        {visible.map(record=><button key={record.note.id} className={styles.noteCard} aria-pressed={active?.note.id===record.note.id} type="button" onClick={()=>setActiveId(record.note.id)}><Icon name="note" size={16}/><span><strong>{record.note.title||"Untitled note"}</strong><small className={styles.noteScopeTag}>{label(record)}</small>{record.note.body&&<small>{record.note.body}</small>}</span><Icon name="arrow" size={15}/></button>)}
-        {!visible.length&&<p className={styles.empty}>{query?"No matching notes.":"No notes here yet. Add one to get started."}</p>}
-      </div>
-      {active&&<div className={styles.editor} key={active.note.id}>
-        <label className={styles.field}><span>Applies to</span><select value={active.shared?"series":active.note.chapterId?"chapter:"+active.note.chapterId:"book"} onChange={event=>moveNote(event.target.value)}>
-          <option value="book" disabled={active.shared&&book.notes.length>=1000}>Full book</option>
-          {series&&<option value="series" disabled={!active.shared&&shared.length>=1000}>Entire series · {series.title||"Untitled series"}</option>}
-          {active.note.chapterId&&!book.chapters.some(ch=>ch.id===active.note.chapterId)&&<option value={"chapter:"+active.note.chapterId}>Unlinked chapter</option>}
-          <optgroup label="Chapter">{book.chapters.map((ch,i)=><option key={ch.id} value={"chapter:"+ch.id} disabled={active.shared&&book.notes.length>=1000}>{sectionLabel(book.chapters,i)}{ch.title&&ch.title!==sectionLabel(book.chapters,i)?" · "+ch.title:""}</option>)}</optgroup>
-        </select></label>
-        <label className={styles.field}><span>Note title</span><input type="text" value={active.note.title} maxLength={180} placeholder="Untitled note" onChange={event=>editNote({title:event.target.value})}/></label>
-        <label className={styles.field}><span>Note</span><textarea rows={notebook?16:8} value={active.note.body} maxLength={32000} placeholder="What do you want to remember?" onChange={event=>editNote({body:event.target.value})}/></label>
-        <button className={styles.remove} type="button" onClick={removeNote}><Icon name="trash" size={15}/> Delete note</button>
-      </div>}
-    </div>
-  </section>;
 }
 
 async function uploadBody(file: File) {
@@ -516,3 +423,4 @@ export function WritingTools({
     </>
   );
 }
+

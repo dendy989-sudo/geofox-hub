@@ -39,8 +39,8 @@
 .pageBody { display:flow-root; width:var(--paper-text-width); box-sizing:border-box; font-family:var(--paper-font); font-size:var(--paper-size); font-weight:400; line-height:var(--paper-leading); letter-spacing:normal; overflow-wrap:anywhere; }
 .sheet .pageBody { position:relative; z-index:1; }
 .chapterHeading { margin:0 0 .95em; padding:var(--chapter-drop) 0 0; font-family:var(--heading-font); font-size:var(--heading-size); font-weight:600; line-height:1.15; letter-spacing:normal; text-align:center; overflow-wrap:anywhere; }
-.headingOrnament { height:43px; display:flex; align-items:center; justify-content:center; margin:0 0 14px; color:#4f4b50; box-sizing:border-box; }
-.headingOrnament svg { display:block; width:68px; height:43px; }
+.headingOrnament { height:54px; display:flex; align-items:center; justify-content:center; margin:0 0 14px; color:#4f4b50; box-sizing:border-box; }
+.headingOrnament svg { display:block; width:108px; height:54px; }
 .chapterHint { margin:0 0 1.35em; font-family:var(--paper-font); font-size:.91em; font-style:italic; line-height:1.45; text-align:center; white-space:pre-wrap; color:inherit; overflow-wrap:anywhere; }
 .paragraph { margin:0; color:inherit; font:inherit; text-align:var(--paper-align); white-space:var(--paper-whitespace); }
 .paragraph + .paragraph { margin-top:var(--paragraph-gap); }
@@ -106,22 +106,11 @@
 }
 @container (max-width:430px) { .readerHead { align-items:flex-start; }.readerStatus { flex-wrap:wrap; }.readerStatus .pagination { order:2; width:100%; }.presetList { grid-template-columns:1fr; }.readerControls .chapterSelect { flex-basis:130px; } }
 
-/* Keep the opening initial in the same layout context in the probe and on paper. */
+/* Explicit, measured initials use identical boxes in the probe and on paper. */
 .paragraph[data-drop-cap=true] { display:flow-root; text-indent:0; }
-.paragraph[data-drop-cap=true]::first-letter {
-  float:left; font-family:Garamond,"EB Garamond",Georgia,serif; font-size:2.45em;
-  font-weight:400; line-height:calc(var(--paper-leading) * .78);
-  margin:0 .14em 0 0; color:inherit;
-}
-/* Native initial-letter aligns cap height and baseline to two lines of the
-   surrounding type, independently of the chosen body font or leading. */
-@supports (initial-letter: 2 2) or (-webkit-initial-letter: 2 2) {
-  .paragraph[data-drop-cap=true]::first-letter {
-    float:none; font-size:inherit; line-height:normal;
-    -webkit-initial-letter:2 2; initial-letter:2 2;
-    margin:0 .14em 0 0;
-  }
-}
+.dropCap { float:left; position:relative; display:block; box-sizing:content-box; text-indent:0; text-align:left; white-space:normal; }
+.dropCapPrefix { position:absolute; top:0; left:0; white-space:normal; }
+.dropCapLetter { position:absolute; display:block; line-height:1; white-space:nowrap; }
 .preview[data-focus=true] { position:fixed; inset:0; z-index:1000; max-width:none; overflow:auto; background:var(--read-soft); padding:10px 18px; }
 .preview[data-focus=true] .designLayout { grid-template-columns:minmax(0,1fr); }
 .preview[data-focus=true] .designer { display:none; }
@@ -238,3 +227,4 @@
 .pageGoal label{display:grid;gap:4px;font-size:11px;font-weight:600;color:#51465e;max-width:245px;flex:1 1 190px}
 .pageGoal input{width:100%;min-height:30px!important;padding:5px 8px!important;font-size:12px!important}
 .pageGoal small{flex:1 1 220px}
+

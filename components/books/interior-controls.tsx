@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { fonts, ornamentMotifs, type BookFormat, type Chapter, type ChapterArt, type InteriorDesign } from "@/lib/books/model";
-import { applyInteriorPreset, bookTrims, defaultArt, interiorPresets, resolveChapterArt, type PresetId } from "@/lib/books/interior-design";
+import { applyInteriorPreset, bookTrims, defaultArt, findInteriorPreset, interiorPresets, resolveChapterArt, type PresetId } from "@/lib/books/interior-design";
 import { BookOrnament, motifNames } from "./book-ornaments";
-import styles from "./book-preview.module.css";
+import previewStyles from "./book-preview.module.css";
+import styles from "./interior-controls.module.css";
 
 export const fontOptions = {
   garamond: { label: "Garamond", family: 'Garamond, "EB Garamond", "Latin Modern Roman", serif' },
@@ -29,7 +30,6 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
 export function InteriorControls({ format, design, chapter, onChange }: { format: BookFormat; design: InteriorDesign; chapter?: Chapter; onChange: (format: BookFormat) => void }) {
   const [tab, setTab] = useState<"presets" | "type" | "art">("presets");
   const [artScope, setArtScope] = useState<"book" | "chapter">("book");
-  const [chosenPreset, setChosenPreset] = useState<PresetId | null>(null);
   const chapterMode = artScope === "chapter" && Boolean(chapter);
   const hasOverride = chapter ? Boolean(design.chapterArt[chapter.id]) : false;
   const art = chapterMode && chapter ? resolveChapterArt(design, chapter.id) : design.art;
@@ -46,20 +46,34 @@ export function InteriorControls({ format, design, chapter, onChange }: { format
     delete next[chapter.id];
     patch({ chapterArt: next });
   }
-  const activePreset = chosenPreset && JSON.stringify(applyInteriorPreset(format, chosenPreset)) === JSON.stringify(format) ? chosenPreset : null;
-  return <aside className={styles.designer} aria-label="Interior design settings">
-    <div className={styles.designerHead}><span className={styles.eyebrow}>Interior design</span><h3>Make it yours</h3><p>Changes apply to the preview, never your manuscript.</p></div>
+  const activePreset = findInteriorPreset(format);
+  const currentName = activePreset ? interiorPresets[activePreset].label : "Custom layout";
+  const trim = bookTrims[format.trim];
+  const customChapterCount = Object.keys(design.chapterArt).length;
+  return <aside className={previewStyles.designer + " " + styles.designer} aria-label="Interior design settings">
+    <div className={styles.designerHead}>
+      <span className={styles.eyebrow}>Book design</span><h3>Make it yours</h3>
+      <div className={styles.currentDesign} role="status" aria-live="polite">
+        <span className={styles.currentLabel}><span aria-hidden="true">✓</span> Current design</span>
+        <strong>{currentName}</strong>
+        <small>{trim.width} × {trim.height} in · {fontOptions[format.font].label} · {format.size} pt</small>
+      </div>
+    </div>
     <nav className={styles.designTabs} aria-label="Interior design options">
       {([["presets","Presets"],["type","Format"],["art","Artwork"]] as const).map(([id,label]) => <button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}
     </nav>
     <div className={styles.designContent}>
       {tab === "presets" && <>
-        <div className={styles.designIntro}><h4>Choose a book style</h4><p>One click sets size, fonts, spacing, margins and chapter openings. Fine-tune anything in Format.</p></div>
+        <div className={styles.designIntro}><h4>Choose a book style</h4><p>Set the page size, type and chapter openings together. Fine-tune your choice in Format.</p></div>
+        {!activePreset && <div className={styles.customNotice}><strong>Your custom layout is in use</strong><p>Choose a preset to replace these settings. Your artwork stays in place.</p></div>}
         <div className={styles.presetList}>{(Object.keys(interiorPresets) as PresetId[]).map(id => {
           const preset=interiorPresets[id];
-          return <button type="button" key={id} aria-pressed={activePreset===id} className={styles.presetCard} onClick={()=>{setChosenPreset(id);onChange(applyInteriorPreset(format,id));}}><span className={styles.presetMini} data-preset={id}><i/><i/><i/><i/></span><span><strong>{preset.label}</strong><small>{preset.description}</small></span>{activePreset===id && <span className={styles.presetCheck}>✓</span>}</button>;
+          return <button type="button" key={id} aria-pressed={activePreset===id} className={styles.presetCard} onClick={()=>onChange(applyInteriorPreset(format,id))}>
+            <span className={styles.presetMini} data-preset={id} style={{fontFamily:fontOptions[preset.font].family}} aria-hidden="true"><b>Aa</b><i/><i/><i/></span>
+            <span className={styles.presetCopy}><strong>{preset.label}</strong><small>{preset.description}</small>{activePreset===id && <span className={styles.currentBadge}><span aria-hidden="true">✓</span> Current</span>}</span>
+          </button>;
         })}</div>
-        <p className={styles.designHelp}>Suggested publishing-style interiors, not printer-certified templates. Choose final margins for your printer and final page count.</p>
+        <p className={styles.designHelp}>Layout changes update your preview automatically. Your manuscript text stays as written.</p>
       </>}
       {tab === "type" && <>
         <div className={styles.designIntro}><h4>Page &amp; typography</h4><p>Every setting reflows the preview automatically.</p></div>
@@ -90,18 +104,32 @@ export function InteriorControls({ format, design, chapter, onChange }: { format
         <p className={styles.designHelp}>Typeface appearance depends on the fonts installed on your device. Preview pagination is an estimate, not a print-ready file.</p>
       </>}
       {tab === "art" && <>
-        <div className={styles.designIntro}><h4>Story-inspired artwork</h4><p>Choose a quiet line illustration. Repeat it throughout the book or choose a symbol for an individual chapter.</p></div>
+        <div className={styles.designIntro}><h4>The finishing touch</h4><p>Choose an illustration for your book, or give this chapter its own detail.</p></div>
         <div className={styles.designTabs} aria-label="Artwork scope"><button type="button" aria-pressed={!chapterMode} onClick={()=>setArtScope("book")}>Entire book</button><button type="button" aria-pressed={chapterMode} disabled={!chapter} onClick={()=>setArtScope("chapter")}>This chapter</button></div>
-        {chapterMode && chapter && <div className={styles.chapterArtScope}><strong>{chapter.title || "Untitled chapter"}</strong><small>{hasOverride?"Custom chapter artwork":"Uses book default until changed"}</small>{hasOverride&&<button type="button" onClick={resetChapter}>Use book default</button>}</div>}
-        <div className={styles.motifGrid}>{ornamentMotifs.map(motif=><button type="button" key={motif} title={motifNames[motif]} aria-label={"Choose " + motifNames[motif]} aria-pressed={art.motif===motif} onClick={()=>updateArt({motif})}>{motif==="none"?<span className={styles.noArt}>—</span>:<BookOrnament motif={motif}/>}<span>{motifNames[motif]}</span></button>)}</div>
-        <div className={styles.designFields}>
+        <div className={styles.chapterArtScope}>
+          <span className={styles.scopeLabel}>{chapterMode ? "Editing this chapter" : "Editing the book default"}</span>
+          <strong>{chapterMode && chapter ? chapter.title || "Untitled chapter" : motifNames[art.motif]}</strong>
+          <small>{chapterMode ? hasOverride ? "Custom artwork for this chapter" : "Inherits the book artwork" : customChapterCount ? `${customChapterCount} ${customChapterCount===1?"chapter has":"chapters have"} separate artwork.` : "Applies to every chapter."}</small>
+          {chapterMode && hasOverride && <button type="button" onClick={resetChapter}>Use book default</button>}
+        </div>
+        <div className={styles.motifGrid}>{ornamentMotifs.map(motif=><button type="button" key={motif} title={motifNames[motif]} aria-label={motifNames[motif]} aria-pressed={art.motif===motif} onClick={()=>updateArt({motif})}>
+          {art.motif===motif && <span className={styles.artCheck} aria-hidden="true">✓</span>}
+          <span className={styles.artSample}>{motif==="none"?<span className={styles.noArt} aria-hidden="true"><i/><i/><i/></span>:<BookOrnament motif={motif}/>}</span>
+          <span className={styles.artName}>{motifNames[motif]}</span>
+          <span className={styles.artState}>{art.motif===motif?"Current":"Select"}</span>
+        </button>)}</div>
+        <fieldset className={styles.artSettings} disabled={art.motif==="none"}>
+          <legend>Placement &amp; detail</legend>
+          <div className={styles.designFields}>
           <label className={styles.full}>Placement<select value={art.placement} onChange={event=>updateArt({placement:event.target.value as ChapterArt["placement"]})}><option value="heading">Under chapter title</option><option value="corners">Page corners</option><option value="watermark">Behind the text</option><option value="heading-corners">Title + corners</option><option value="heading-watermark">Title + watermark</option></select></label>
           {art.placement.includes("watermark") && <label className={styles.full}>Watermark strength · {Math.round(art.opacity*100)}%<input type="range" min={.06} max={.65} step={.01} value={art.opacity} onChange={event=>updateArt({opacity:Number(event.target.value)})}/></label>}
           {art.placement!=="heading"&&<div className={styles.full}><Toggle label="Repeat corner / watermark art on continuation pages" checked={art.everyPage} onChange={everyPage=>updateArt({everyPage})}/></div>}
-          {chapterMode&&<label className={styles.full}>Optional chapter hint<textarea rows={3} maxLength={240} placeholder="A short line or subtle clue beneath the title…" value={hasOverride?art.hint:""} onChange={event=>updateArt({hint:event.target.value})}/><small className={styles.designHelp}>Your words only. Leave blank for a chapter without a hint.</small></label>}
-        </div>
-        <p className={styles.designHelp}>All built-in artwork is monochrome linework. Keep watermarks faint so the text remains easy to read; check the final result in a printed proof.</p>
+          </div>
+        </fieldset>
+        {chapterMode&&<div className={styles.designFields}><label className={styles.full}>Optional chapter hint<textarea rows={3} maxLength={240} placeholder="A quiet clue beneath the title…" value={hasOverride?art.hint:""} onChange={event=>updateArt({hint:event.target.value})}/><small className={styles.designHelp}>Leave blank for a chapter without a hint.</small></label></div>}
+        <p className={styles.designHelp}>{art.motif==="none" ? "Choose an illustration to set its placement." : "Use a subtle watermark to keep the words easy to read."}</p>
       </>}
     </div>
   </aside>;
 }
+
