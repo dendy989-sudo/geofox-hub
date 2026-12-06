@@ -380,3 +380,28 @@
 .chapterWorkspace .chapterMeta label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;}
 
 .formatBar .sceneBreakAction{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}.sceneBreakAction span{font-size:14px;line-height:1;}.sceneInsertError{font-size:12px;color:#a0444b;}.chapterWorkspace .draftReading .manuscriptSceneBreak{text-align:center;letter-spacing:.14em;color:#716a7a;font:400 1em/1.5 var(--ink-font-serif);margin:1.25em 0;}
+
+/* Find in manuscript. Highlights are presentation-only, not stored text styles. */
+.manuscriptFind{min-width:0;--find-offset:0px;--find-height:45px;}
+.findBar{position:sticky;top:var(--find-offset);z-index:18;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:7px 12px;background:#fffefa;border-bottom:1px solid #ded8e3;border-radius:8px 8px 0 0;box-sizing:border-box;}
+.findControls{display:flex;align-items:center;gap:6px;flex:1 1 250px;min-width:0;max-width:540px;}
+.findField{display:flex;align-items:center;gap:7px;padding:0 9px;min-width:0;flex:1;border:1px solid #ded8e3;border-radius:6px;background:#faf8fa;color:#716a7a;height:33px;}
+.findField svg,.findButton svg{width:15px;height:15px;flex:none;}
+.findField:focus-within{border-color:#a99abd;}
+.findField input{width:100%;min-width:0;border:0;background:transparent;color:#302c3b;outline:none!important;font:inherit;font-size:12px;padding:5px 0;}
+.findField input::-webkit-search-cancel-button{display:none;}
+.findNavigation,.findActions{display:flex;align-items:center;gap:4px;flex:none;}
+.findCount{font-size:11px;font-variant-numeric:tabular-nums;color:#716a7a;white-space:nowrap;}
+.findButton{display:grid;place-items:center;padding:0;width:27px;height:29px;border:1px solid #ded8e3;border-radius:5px;background:#fffefa;color:#5c5277;cursor:pointer;}
+.findButton:hover:not(:disabled){background:#eae6f0;}
+.findButton:disabled{opacity:.4;cursor:default;}
+.findModeLabel{font-size:11px;color:#716a7a;margin-right:6px;white-space:nowrap;}
+.findActions .secondary{font-size:11px;min-height:31px;padding:5px 9px;}
+.findContent{min-width:0;}
+.chapterWorkspace .manuscriptFind .formatBar{top:calc(var(--find-offset) + var(--find-height));}
+.manuscriptFind[data-find-variant=preview] [aria-label="Text formatting"]{top:calc(var(--find-offset) + var(--find-height));}
+.manuscriptFind[data-find-variant=preview] .findBar{padding:5px 0 8px;margin-bottom:8px;}
+.manuscriptFind[data-find-variant=preview] .findControls{flex-wrap:wrap;}
+.findContent ::highlight(inkfox-find),.findContent ::highlight(inkfox-preview-find){background-color:#fff0ad;color:#302c3b;}
+.findContent ::highlight(inkfox-find-active),.findContent ::highlight(inkfox-preview-active){background-color:#f1bf69;color:#302c3b;}
+@media(max-width:600px){.findBar{padding-inline:8px;}.findModeLabel{display:none;}.findControls{flex-wrap:wrap;}.findActions{margin-left:auto;}}
