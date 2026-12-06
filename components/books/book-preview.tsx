@@ -9,6 +9,7 @@ import { bookTrims, fitPageScale, hasCornerArt, hasHeadingArt, hasWatermark, pre
 import { InteriorControls, fontOptions } from "./interior-controls";
 import { BookOrnament } from "./book-ornaments";
 import { runs, styleRun, sliceStyles, messageRole, messageParagraphStyle, type TextStyle } from "@/lib/books/text-styles";
+import { ManuscriptFind } from "./manuscript-find";
 import { StyledText, ManuscriptFormat } from "./manuscript-format";
 import styles from "./book-preview.module.css";
 
@@ -477,7 +478,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
       </div>
     </div>
     <div className={styles.designLayout}>
-      {editing && artworkChapter && <aside className={styles.liveEditor} aria-label="Live manuscript editor"><header className={styles.sideHead}><div><strong>{artworkChapter.title || "Chapter"}</strong><small>Live manuscript · changes update preview</small></div><button type="button" className={styles.focusButton} onClick={()=>setEditing(false)}>Close</button></header><div className={styles.editSurface}><ManuscriptFormat key={artworkChapter.id} chapter={artworkChapter} onChange={onChapterChange}/></div></aside>}
+      {editing && artworkChapter && <aside className={styles.liveEditor} aria-label="Live manuscript editor"><header className={styles.sideHead}><div><strong>{artworkChapter.title || "Chapter"}</strong><small>Live manuscript · changes update preview</small></div><button type="button" className={styles.focusButton} onClick={()=>setEditing(false)}>Close</button></header><div className={styles.editSurface}><ManuscriptFind key={artworkChapter.id} body={artworkChapter.body} mode="editing" variant="preview"><ManuscriptFormat key={artworkChapter.id} chapter={artworkChapter} onChange={onChapterChange}/></ManuscriptFind></div></aside>}
       <section className={styles.viewer} aria-label="Reading room" onKeyDown={event => {
         if (event.target !== event.currentTarget && event.target !== stage.current) return;
         const reader=stage.current;
