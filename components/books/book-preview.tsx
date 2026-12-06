@@ -5,7 +5,7 @@ import { Icon } from "@/components/admin/icons";
 import type { Book, BookFormat, Chapter, ChapterArt, InteriorDesign } from "@/lib/books/model";
 import { sectionLabel } from "@/lib/books/model";
 import { facingWindow } from "@/lib/books/preview-spreads";
-import { bookTrims, fitPageScale, hasCornerArt, hasHeadingArt, hasWatermark, prepareParagraphs, resolveChapterArt, resolveDesign } from "@/lib/books/interior-design";
+import { bookTrims, fitPageScale, hasCornerArt, hasHeadingArt, hasWatermark, prepareParagraphs, sceneBreakText, resolveChapterArt, resolveDesign } from "@/lib/books/interior-design";
 import { InteriorControls, fontOptions } from "./interior-controls";
 import { BookOrnament } from "./book-ornaments";
 import { runs, styleRun, sliceStyles, messageRole, messageParagraphStyle, type TextStyle } from "@/lib/books/text-styles";
@@ -79,7 +79,7 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
     let chapterOpening = true;
     let sourceCursor = 0;
     for (const item of prepareParagraphs(chapter.body, design.autoFormat)) {
-      const paragraph = item.scene && design.sceneBreaks !== "original" ? (design.sceneBreaks === "diamond" ? "◇" : "✦  ✦  ✦") : item.text;
+      const paragraph = item.scene ? sceneBreakText(item.text,design.sceneBreaks) : item.text;
       const sourceIndex = chapter.body.indexOf(item.text, sourceCursor);
       if(sourceIndex >= 0) sourceCursor = sourceIndex + item.text.length;
       const formatting = sourceIndex >= 0 && paragraph === item.text ? sliceStyles(chapter.textStyles,sourceIndex,sourceIndex+paragraph.length) : [];
