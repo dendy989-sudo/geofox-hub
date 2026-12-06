@@ -5,7 +5,7 @@ import {
   covers, entryKinds, entryMeta, makeBook, makeChapter, makeSeries, orderSections, sectionKind, wordCount, type SectionKind,
   type Book, type Chapter, type EntryKind, type Series, type Note,
 } from "@/lib/books/model";
-import { BookPreview } from "./book-preview";
+import { BookPageCountProvider, BookPreview } from "./book-preview";
 import { Icon, type IconName } from "./icons";
 import { InkfoxMark } from "./inkfox-mark";
 import { Manuscript } from "./manuscript";
@@ -324,7 +324,7 @@ export default function InkfoxWorkspace() {
           <h1>{data.status === "loading" ? "Opening your library" : "Your library is unavailable"}</h1>
           {data.error && <p role="alert">{data.error}</p>}
           {data.status === "load-error" && <button className={styles.primary} type="button" onClick={() => void data.load()}>Try again</button>}
-        </div> : book ? <>
+        </div> : book ? <BookPageCountProvider key={book.id} book={book}>
           <div className={styles.bookTop}>
             <div className={styles.breadcrumb}><button type="button" onClick={goLibrary}>My library</button><Icon name="right" /><strong>{book.title || "Untitled book"}</strong></div>
             <nav className={styles.tools} aria-label="Writing tools">
@@ -356,7 +356,7 @@ export default function InkfoxWorkspace() {
               </div>}
             </aside>
           </div>
-        </> : <LibraryHome books={data.library.books} allSeries={data.library.series} query={query} onQuery={setQuery} onOpen={openBook}
+        </BookPageCountProvider> : <LibraryHome books={data.library.books} allSeries={data.library.series} query={query} onQuery={setQuery} onOpen={openBook}
           onNewBook={() => setCreate("book")} onNewSeries={() => setCreate("series")} onSeriesChange={updateSeries} />}
       </div>
     </div>
