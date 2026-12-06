@@ -120,7 +120,7 @@ const entrySchema = z.object({
   fields: z.record(z.string().min(1).max(100), detail).refine((fields) => Object.keys(fields).length <= 50),
   links: z.array(z.object({ entryId: id, bookId: id.nullable() })).max(150),
 });
-const noteSchema = z.object({ id, title, body: summary });
+const noteSchema = z.object({ id, title, body: summary, chapterId: id.nullable().optional() });
 const boardImageSchema = z.object({
   id,
   title,
@@ -129,6 +129,7 @@ const boardImageSchema = z.object({
   entryId: id.nullable(),
 });
 const bookSchema = z.object({
+  targetWordCount: z.number().int().min(1).max(10000000).optional(),
   id,
   title,
   author: z.string().max(180).optional(),
@@ -148,6 +149,7 @@ const bookSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 const seriesSchema = z.object({
+  notes: z.array(noteSchema).max(1000).optional(),
   historyNotes: z.string().max(32000).optional(),
   id,
   title,
