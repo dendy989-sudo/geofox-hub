@@ -5,6 +5,7 @@ import type { Book, Chapter, Note } from "@/lib/books/model";
 import { sectionLabel, wordCount } from "@/lib/books/model";
 import { appendRevisionNote, parseRevisionNotes, replaceRevisionSection, revisionItems, revisionStats, type RevisionSection } from "@/lib/books/revision-notes";
 import { Icon } from "./icons";
+import { chapterPageCount, useBookPageCounts } from "./book-preview";
 import s from "./editorial.module.css";
 
 export type ChapterMode = "write" | "plan" | "changes";
@@ -37,6 +38,7 @@ function Search({ value, onChange, placeholder }: { value: string; onChange: (va
 export function ChapterPlanner({ book, onOpen, onAdd, initialFilter = "all" }: { book: Book; onOpen: (id: string, mode: ChapterMode) => void; onAdd: () => void; initialFilter?: "all" | "decisions" }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "written" | "outline" | "pending" | "decisions">(initialFilter);
+  const pageCounts = useBookPageCounts();
   const rows = useMemo(() => {
     const locations = new Map(book.entries.filter(entry => entry.kind === "location").map(entry => [entry.id, entry.title]));
     return book.chapters.map((chapter, index) => ({
@@ -90,14 +92,15 @@ export function ChapterPlanner({ book, onOpen, onAdd, initialFilter = "all" }: {
         })}
         {!visibleDecisions.length && <p className={s.empty}>No matching open decisions.</p>}
       </div> : <div className={s.tableWrap}>
-        <table className={s.chapterTable}><thead><tr><th scope="col">Chapter / story beat</th><th scope="col">Date &amp; setting</th><th scope="col">Draft</th><th scope="col">Revision topics</th><th scope="col"><span className={s.srOnly}>Actions</span></th></tr></thead><tbody>
-          {visible.map(row => <tr key={row.chapter.id}>
+        <table className={s.chapterTable}><thead><tr><th scope="col">Chapter / story beat</th><th scope="col">Date &amp; setting</th><th scope="col">Draft</th><th scope="col" title="Current book-layout pages, excluding blank facing pages">Pages</th><th scope="col">Revision topics</th><th scope="col"><span className={s.srOnly}>Actions</span></th></tr></thead><tbody>
+          {visible.map(row => {const pages=chapterPageCount(row.chapter,pageCounts);return <tr key={row.chapter.id}>
             <td><button type="button" className={s.chapterName} onClick={() => onOpen(row.chapter.id, "plan")}><strong>{row.chapter.title || row.label}</strong>{row.chapter.title && row.chapter.title !== row.label && <small>{row.label}</small>}</button><div className={s.chapterExcerpt}>{excerpt(row.chapter.summary) || "No summary yet"}</div></td>
             <td><span>{row.chapter.date || "No date"}</span><small className={s.blockMuted}>{row.location || "—"}</small></td>
             <td><Status chapter={row.chapter} /><small className={s.blockMuted}>{row.chapter.body.trim() ? wordCount(row.chapter.body).toLocaleString() + " words" : "Not written"}</small></td>
+            <td className={s.chapterPages}>{pages===null?<span className={s.blockMuted} aria-label="Measuring pages">…</span>:pages.toLocaleString()}</td>
             <td><span className={s.reviewCount}>{row.reviewed} / {row.notes} reviewed</span><Meter value={row.reviewed} total={row.notes} />{row.decisions.length > 0 && <small className={s.decisionLabel}>{row.decisions.length} to decide</small>}</td>
             <td><div className={s.rowActions}><button type="button" onClick={() => onOpen(row.chapter.id, "write")} aria-label={"Write " + row.label} title="Write"><Icon name="pen" /></button><button type="button" onClick={() => onOpen(row.chapter.id, "changes")} aria-label={"Review " + row.label} title="Review changes"><Icon name="note" /></button></div></td>
-          </tr>)}
+          </tr>;})}
         </tbody></table>
         {!visible.length && <p className={s.empty}>No matching chapters.</p>}
       </div>}
