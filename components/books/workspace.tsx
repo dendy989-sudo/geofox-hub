@@ -3,17 +3,17 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   covers, entryKinds, entryMeta, makeBook, makeChapter, makeSeries, orderSections, sectionKind, wordCount, type SectionKind,
-  type Book, type Chapter, type EntryKind, type Series,
+  type Book, type Chapter, type EntryKind, type Series, type Note,
 } from "@/lib/books/model";
 import { BookPreview } from "./book-preview";
 import { Icon, type IconName } from "./icons";
 import { InkfoxMark } from "./inkfox-mark";
 import { Manuscript } from "./manuscript";
-import { ChapterPlanner, BookNotebook, type ChapterMode } from "./editorial-workspace";
+import { ChapterPlanner, type ChapterMode } from "./editorial-workspace";
 import { StoryBible } from "./story-bible";
 import { StoryFlow, ChapterUnfolding } from "./story-flow";
 import { useLibrary } from "./use-library";
-import { WritingTools } from "./writing-tools";
+import { Notes, WritingTools } from "./writing-tools";
 import styles from "./workspace.module.css";
 
 type BookView = "manuscript" | "planner" | "storyflow" | "storyboard" | "decisions" | "notebook" | "overview" | "series" | "structure" | "history" | EntryKind;
@@ -156,6 +156,17 @@ export default function InkfoxWorkspace() {
     }));
   }
 
+  // Move notes between book and series in a single library update/save.
+  function updateScopedNotes(bookNotes: Note[], seriesNotes?: Note[]) {
+    if (!book) return;
+    const stamp = new Date().toISOString();
+    data.update(library => ({
+      ...library,
+      books: library.books.map(current => current.id === book.id ? { ...current, notes: bookNotes, updatedAt: stamp } : current),
+      series: seriesNotes && series ? library.series.map(current => current.id === series.id ? { ...current, notes: seriesNotes, updatedAt: stamp } : current) : library.series,
+    }));
+  }
+
   function createProject(kind: CreateKind, title: string, seriesId: string | null, cover: Book["cover"]) {
     setQuery("");
     setCreate(null);
@@ -229,7 +240,7 @@ export default function InkfoxWorkspace() {
     } else if (sourceEntry) {
       setEntryId(source.id);
       setView(source.bookId ? sourceEntry.kind : "series");
-    } else if (sourceBook?.notes.some(item => item.id === source.id)) {
+    } else if (sourceBook?.notes.some(item => item.id === source.id) || (!source.bookId && series?.notes?.some(item => item.id === source.id))) {
       setEntryId(source.id);
       setLastTool("notes");
       setPanel("notes");
@@ -327,7 +338,7 @@ export default function InkfoxWorkspace() {
                 : view === "planner" || view === "decisions" ? <ChapterPlanner key={book.id + "/" + view} book={book} onOpen={openChapter} onAdd={() => addChapter("chapter")} initialFilter={view === "decisions" ? "decisions" : "all"} />
                 : view === "storyflow" ? <StoryFlow key={book.id} book={book} series={series} onOpen={openStoryboard} onChapterChange={changeChapter} />
                 : view === "storyboard" ? <ChapterUnfolding key={chapter?.id ?? book.id} book={book} chapter={chapter} series={series} onSelect={openStoryboard} onBack={() => {setCurrentView("storyflow");setPanel(null);}} onChange={changeChapter} onOpen={openChapter} />
-                : view === "notebook" ? <BookNotebook key={book.id} book={book} onChange={updateBook} />
+                : view === "notebook" ? <Notes key={book.id} notebook book={book} series={series} activeChapterId={chapter?.id} onNotesChange={updateScopedNotes} />
                 : <StoryBible key={book.id} view={view} book={book} series={series} seriesBooks={seriesBooks} availableSeries={data.library.series}
                     entryId={entryId} onOpenEntry={openLinkedEntry} onOpenChapter={id => openChapter(id, "plan")} onBookChange={updateBook} onSeriesChange={updateSeries} onOpenBook={openBook} />}
             </div>
@@ -338,10 +349,10 @@ export default function InkfoxWorkspace() {
                 {panel === "vision" && <button type="button" className={styles.iconButton} aria-label="Add an image" title="Add an image" disabled={book.images.length >= 250} onClick={()=>document.getElementById("inkfox-vision-upload")?.click()}><Icon name="plus" /></button>}
                 <button className={styles.iconButton} type="button" onClick={() => setPanel(null)} aria-label="Close writing panel"><Icon name="close" /></button>
               </header>}
-              {panel === "preview" && <BookPreview book={book} activeChapterId={chapter?.id} format={book.format} onFormatChange={format => updateBook({ ...book, format })} onChapterChange={changeChapter} onClose={()=>setPanel(null)} renderTools={(tool,chapterId)=><WritingTools key={book.id} panel={tool} book={book} series={series} activeChapterId={chapterId} sourceId={entryId} onBookChange={updateBook} onSave={data.save} onApplyImport={data.applyImportedBook} onOpenSource={openSource} />} />}
+              {panel === "preview" && <BookPreview book={book} activeChapterId={chapter?.id} format={book.format} onFormatChange={format => updateBook({ ...book, format })} onChapterChange={changeChapter} onClose={()=>setPanel(null)} renderTools={(tool,chapterId)=><WritingTools key={book.id} panel={tool} book={book} series={series} activeChapterId={chapterId} sourceId={entryId} onBookChange={updateBook} onNotesChange={updateScopedNotes} onSave={data.save} onApplyImport={data.applyImportedBook} onOpenSource={openSource} />} />}
               {panel !== "preview" && <div hidden={!panel}>
-                <WritingTools key={book.id} panel={lastTool} book={book} series={series} activeChapterId={chapter?.id} sourceId={entryId}
-                  onBookChange={updateBook} onSave={data.save} onApplyImport={data.applyImportedBook} onOpenSource={openSource} />
+                <WritingTools key={book.id} panel={lastTool} book={book} series={series} activeChapterId={view==="manuscript"||view==="storyboard"?chapter?.id:undefined} sourceId={entryId}
+                  onBookChange={updateBook} onNotesChange={updateScopedNotes} onSave={data.save} onApplyImport={data.applyImportedBook} onOpenSource={openSource} />
               </div>}
             </aside>
           </div>
