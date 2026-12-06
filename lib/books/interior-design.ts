@@ -70,12 +70,20 @@ export function fitPageScale(width: number, height: number, spreadWidth: number,
   return Math.max(.025, Math.min(1, Math.max(1, width) / spreadWidth, fit === "screen" ? Math.max(1, height) / pageHeight : 1));
 }
 
+export function isSceneBreak(text: string) {
+  return /^\s*(?:(?:\*\s*){3,}|(?:[-—]\s*){3,}|(?:#\s*){1,}|(?:[•·]\s*){3,}|◇|◆)\s*$/.test(text);
+}
+
+export function sceneBreakText(text: string, style: InteriorDesign["sceneBreaks"]) {
+  return style === "diamond" ? "◇" : style === "stars" ? "✦  ✦  ✦" : text.trim();
+}
+
 export function prepareParagraphs(body: string, autoFormat: boolean) {
   const normalized = body.replace(/\r\n?/g, "\n");
   return (autoFormat ? normalized.split(/\n+/) : normalized.split(/\n[ \t]*\n/))
     .filter(part => part.trim()).map(part => {
       const text = autoFormat ? part.trim().replace(/[ \t]+/g, " ") : part;
-      const scene = /^\s*(?:(?:\*\s*){3,}|(?:[-—]\s*){3,}|(?:#\s*){1,}|(?:[•·]\s*){3,}|◇|◆)\s*$/.test(text);
+      const scene = isSceneBreak(text);
       return { text, scene };
     });
 }
