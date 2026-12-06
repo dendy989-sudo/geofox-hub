@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { findManuscriptMatches, manuscriptRangeMap } from "@/lib/books/manuscript-search";
 import { Icon } from "./icons";
+import type { Chapter } from "@/lib/books/model";
 import styles from "./workspace.module.css";
 
 type HighlightRegistry = { get(name: string): unknown; set(name: string, highlight: unknown): unknown; delete(name: string): boolean };
@@ -24,8 +25,8 @@ function revealRange(range: Range) {
   window.scrollBy({ top: rect.top - window.innerHeight * .45, behavior: "instant" });
 }
 
-export function ManuscriptFind({ body, children, actions, mode = "reading", variant = "manuscript" }: {
-  body: string; children: ReactNode; actions?: ReactNode;
+export function ManuscriptFind({ body, children, actions, textStyles, mode = "reading", variant = "manuscript" }: {
+  body: string; children: ReactNode; actions?: ReactNode; textStyles?: Chapter["textStyles"];
   mode?: "reading" | "editing"; variant?: "manuscript" | "preview";
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -110,7 +111,7 @@ export function ManuscriptFind({ body, children, actions, mode = "reading", vari
     };
   // The two registry names are fixed for each variant.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [body, query, matches, active, mode, variant]);
+  }, [body, query, matches, active, mode, variant, textStyles]);
 
   return <div className={styles.manuscriptFind} data-find-variant={variant} ref={root}>
     <div className={styles.findBar} ref={bar}>
