@@ -34,7 +34,15 @@ export function messageParagraphStyle(role:"header"|"body"|undefined){
 export function styleRun(kinds:TextStyle["kind"][],text=""){
  const message=kinds.includes("message");
  const header=message&&isMessageHeader(text);
- return {fontWeight:kinds.includes("bold")||header?"600":undefined,fontStyle:kinds.includes("italic")?"italic":undefined,textDecoration:kinds.includes("underline")?"underline":undefined,fontFamily:message?"Arial, sans-serif":undefined,fontSize:message?(header?".76em":".90em"):undefined,color:message?(header?"#625f69":"#303039"):undefined,letterSpacing:header?".02em":undefined};
+ // Omit inactive properties entirely. Assigning `fontFamily: undefined` to
+ // a DOM style declares a literal font named "undefined", unlike React styles.
+ return {
+   ...(kinds.includes("bold")||header?{fontWeight:"600"}:{}),
+   ...(kinds.includes("italic")?{fontStyle:"italic" as const}:{}),
+   ...(kinds.includes("underline")?{textDecoration:"underline"}:{}),
+   ...(message?{fontFamily:"Arial, sans-serif",fontSize:header?".76em":".90em",color:header?"#625f69":"#303039"}:{}),
+   ...(header?{letterSpacing:".02em"}:{}),
+ };
 }
 
 /** Insert an explicit scene marker without deleting prose or inheriting text styles. */
@@ -56,3 +64,4 @@ export function insertSceneBreak(body:string,offset:number,styles:TextStyle[]=[]
  });
  return {body:before+insertion+after,textStyles,caret:at+delta+followingBreaks.length};
 }
+

@@ -52,6 +52,18 @@ export function applyInteriorPreset(format: BookFormat, presetId: PresetId): Boo
   } };
 }
 
+/** Match the saved layout, independently of artwork and object property order. */
+export function findInteriorPreset(format: BookFormat): PresetId | null {
+  const currentDesign = resolveDesign(format);
+  for (const id of Object.keys(interiorPresets) as PresetId[]) {
+    const preset = applyInteriorPreset(format, id);
+    if (format.trim !== preset.trim || format.font !== preset.font || format.size !== preset.size || format.leading !== preset.leading) continue;
+    const { art: _art, chapterArt: _chapterArt, ...layout } = resolveDesign(preset);
+    if ((Object.keys(layout) as (keyof typeof layout)[]).every(key => currentDesign[key] === layout[key])) return id;
+  }
+  return null;
+}
+
 export function resolveChapterArt(design: InteriorDesign, chapterId: string): ChapterArt {
   return design.chapterArt[chapterId] ?? design.art;
 }
@@ -87,3 +99,4 @@ export function prepareParagraphs(body: string, autoFormat: boolean) {
       return { text, scene };
     });
 }
+

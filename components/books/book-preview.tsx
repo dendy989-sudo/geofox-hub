@@ -6,6 +6,7 @@ import type { Book, BookFormat, Chapter, ChapterArt, InteriorDesign } from "@/li
 import { sectionLabel, wordCount } from "@/lib/books/model";
 import { estimateFinalPages, summarizePages } from "@/lib/books/page-estimates";
 import { facingWindow } from "@/lib/books/preview-spreads";
+import { createDropCapTypesetter, type DropCapLayout } from "@/lib/books/drop-cap";
 import { bookTrims, fitPageScale, hasCornerArt, hasHeadingArt, hasWatermark, prepareParagraphs, sceneBreakText, resolveChapterArt, resolveDesign } from "@/lib/books/interior-design";
 import { InteriorControls, fontOptions } from "./interior-controls";
 import { BookOrnament } from "./book-ornaments";
@@ -14,7 +15,7 @@ import { ManuscriptFind } from "./manuscript-find";
 import { StyledText, ManuscriptFormat } from "./manuscript-format";
 import styles from "./book-preview.module.css";
 
-type PageParagraph = { text: string; indent: boolean; scene: boolean; dropCap: boolean; formatting?: TextStyle[]; messageRole?: "header" | "body" };
+type PageParagraph = { text: string; indent: boolean; scene: boolean; dropCap: DropCapLayout | null; formatting?: TextStyle[]; messageRole?: "header" | "body" };
 type PreviewPage = {
   chapterId: string;
   title?: string;
@@ -50,6 +51,7 @@ function lastFittingOffset(start: number, end: number, offsetAt: (index: number)
 
 function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: number, design: InteriorDesign, includeOutlines: boolean): Generator<PreviewPage> {
   let pageNumber = 0;
+  const typesetDropCap = createDropCapTypesetter(probe);
   for (const [index, chapter] of chapters.entries()) {
     if (!includeOutlines && !chapter.body.trim()) continue;
     if (design.rectoStart && (pageNumber + 1) % 2 === 0) {
@@ -86,11 +88,20 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
       if(sourceIndex >= 0) sourceCursor = sourceIndex + item.text.length;
       const formatting = sourceIndex >= 0 && paragraph === item.text ? sliceStyles(chapter.textStyles,sourceIndex,sourceIndex+paragraph.length) : [];
       const role=messageRole(paragraph,formatting);
-      function fill(node: HTMLElement, start:number,end:number) {
+      const initial = chapterOpening && !item.scene && !role ? typesetDropCap(paragraph, formatting) : null;
+      function fill(node: HTMLElement, start:number,end:number, dropCap:DropCapLayout | null) {
         const value=paragraph.slice(start,end);
         const marks=sliceStyles(formatting,start,end);
-        if(!marks.length){node.textContent=value;return;}
-        node.replaceChildren(...runs(value,marks).map(run=>{const span=document.createElement("span");Object.assign(span.style,styleRun(run.kinds,run.text));span.textContent=run.text;return span;}));
+        const styledNodes=(text:string,styles:TextStyle[])=>runs(text,styles).map(run=>{const span=document.createElement("span");Object.assign(span.style,styleRun(run.kinds,run.text));span.textContent=run.text;return span;});
+        if(!dropCap){node.replaceChildren(...styledNodes(value,marks));return;}
+        const cap=document.createElement("span");
+        cap.className=styles.dropCap;Object.assign(cap.style,dropCap.box);
+        const prefix=document.createElement("span");prefix.className=styles.dropCapPrefix;
+        prefix.append(...styledNodes(value.slice(0,dropCap.start),sliceStyles(marks,0,dropCap.start)));
+        const letter=document.createElement("span");letter.className=styles.dropCapLetter;
+        Object.assign(letter.style,dropCap.letter);letter.textContent=value.slice(dropCap.start,dropCap.end);
+        cap.append(prefix,letter);
+        node.replaceChildren(cap,...styledNodes(value.slice(dropCap.end),sliceStyles(marks,dropCap.end,value.length)));
       }
       const boundaries = Array.from(paragraph.matchAll(/[^ \t\n]+[ \t\n]*|[ \t\n]+/gu), match => match.index + match[0].length);
       let graphemes: Intl.Segments | undefined;
@@ -101,8 +112,8 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
         candidate.className = styles.paragraph;
         candidate.dir = "auto";
         const indent = !item.scene && start === 0 && (!opening || design.openingIndent);
-        const dropCap = chapterOpening && !item.scene && start === 0;
-        candidate.dataset.dropCap = String(dropCap);
+        const dropCap = start === 0 ? initial : null;
+        candidate.dataset.dropCap = String(Boolean(dropCap));
         candidate.dataset.indent = String(indent);
         candidate.dataset.scene = String(item.scene);
         Object.assign(candidate.style,messageParagraphStyle(role));
@@ -110,26 +121,26 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
         const fits = (end: number) => {
           let length = Math.min(end - start, 8192);
           for (;;) {
-            fill(candidate,start,start+length);
+            fill(candidate,start,start+length,dropCap);
             if (probe.getBoundingClientRect().height > bodyHeight + .01) return false;
             if (start + length === end) return true;
             length = Math.min(end - start, length * 2);
           }
         };
-        while (boundaries[boundary] <= start) boundary++;
+        while (boundaries[boundary] <= start || (dropCap && boundaries[boundary] < dropCap.end)) boundary++;
         let end = lastFittingOffset(boundary, boundaries.length - 1, i => boundaries[i], fits);
         if (!end && !page.title && !page.text.length) {
           if (!graphemes && typeof Intl.Segmenter === "function") graphemes = new Intl.Segmenter().segment(paragraph);
           const offsetAfter = (i: number) => {
             const cluster = graphemes?.containing(i);
-            if (cluster) return cluster.index + cluster.segment.length;
+            if (cluster) return Math.max(dropCap?.end ?? 0, cluster.index + cluster.segment.length);
             const next = paragraph.charCodeAt(i + 1);
-            return i + (next >= 0xdc00 && next <= 0xdfff ? 2 : 1);
+            return Math.max(dropCap?.end ?? 0, i + (next >= 0xdc00 && next <= 0xdfff ? 2 : 1));
           };
           end = lastFittingOffset(start, boundaries[boundary] - 1, offsetAfter, fits) || offsetAfter(start);
         }
         if (end > start) {
-          fill(candidate,start,end);
+          fill(candidate,start,end,dropCap);
           page.text.push({ text: paragraph.slice(start,end), indent, scene: item.scene, dropCap, formatting:sliceStyles(formatting,start,end), messageRole:role });
           if (!item.scene) chapterOpening = false;
           start = end;
@@ -144,6 +155,12 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
     }
     yield page;
   }
+}
+
+function PreviewParagraphText({paragraph}:{paragraph:PageParagraph}) {
+  const {text,formatting,dropCap}=paragraph;
+  if(!dropCap)return <StyledText text={text} styles={formatting}/>;
+  return <><span className={styles.dropCap} style={dropCap.box}><span className={styles.dropCapPrefix}><StyledText text={text.slice(0,dropCap.start)} styles={sliceStyles(formatting,0,dropCap.start)}/></span><span className={styles.dropCapLetter} style={dropCap.letter}>{text.slice(dropCap.start,dropCap.end)}</span></span><StyledText text={text.slice(dropCap.end)} styles={sliceStyles(formatting,dropCap.end,text.length)}/></>;
 }
 
 // Reuse measured pages for untouched chapters during live editing. Page numbers
@@ -369,7 +386,13 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
       frame = requestAnimationFrame(measure);
     };
     const start = window.setTimeout(() => {
-      void (document.fonts?.ready ?? Promise.resolve()).then(() => {
+      const fonts=document.fonts;
+      const loaded=fonts?Promise.allSettled([
+        fonts.load(format.size+"pt "+fontOptions[format.font].family),
+        fonts.load(design.headingSize+"pt "+fontOptions[design.headingFont].family),
+        fonts.ready,
+      ]):Promise.resolve();
+      void loaded.then(() => {
         if (!cancelled) frame = requestAnimationFrame(measure);
       });
     }, 180);
@@ -513,7 +536,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
             {art && hasHeadingArt(art) && <div className={styles.headingOrnament}><BookOrnament motif={art.motif}/></div>}
             {art?.hint.trim() && <p className={styles.chapterHint} dir="auto">{art.hint.trim()}</p>}
           </>}
-          {item.text.map((paragraph, index) => <p key={index} className={styles.paragraph} data-indent={paragraph.indent} data-scene={paragraph.scene} data-drop-cap={paragraph.dropCap} style={messageParagraphStyle(paragraph.messageRole)} dir="auto"><StyledText text={paragraph.text} styles={paragraph.formatting}/></p>)}
+          {item.text.map((paragraph, index) => <p key={index} className={styles.paragraph} data-indent={paragraph.indent} data-scene={paragraph.scene} data-drop-cap={Boolean(paragraph.dropCap)} style={messageParagraphStyle(paragraph.messageRole)} dir="auto"><PreviewParagraphText paragraph={paragraph}/></p>)}
         </div>
         <span className={styles.folio} aria-hidden="true">{item.number}</span>
       </>}
@@ -586,3 +609,4 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
     <div className={`${styles.pageBody} ${styles.probe}`} aria-hidden="true" ref={probe}/>
   </section>;
 }
+
