@@ -3,7 +3,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Icon } from "@/components/admin/icons";
 import type { Book, BookFormat, Chapter, ChapterArt, InteriorDesign } from "@/lib/books/model";
-import { sectionLabel } from "@/lib/books/model";
+import { sectionLabel, wordCount } from "@/lib/books/model";
+import { estimateFinalPages } from "@/lib/books/page-estimates";
 import { facingWindow } from "@/lib/books/preview-spreads";
 import { bookTrims, fitPageScale, hasCornerArt, hasHeadingArt, hasWatermark, prepareParagraphs, sceneBreakText, resolveChapterArt, resolveDesign } from "@/lib/books/interior-design";
 import { InteriorControls, fontOptions } from "./interior-controls";
@@ -174,6 +175,84 @@ function pluralPages(count: number) {
   return `${count.toLocaleString()} ${count === 1 ? "page" : "pages"}`;
 }
 
+// Book Overview uses the same measurement CSS and paginator as Book Preview.
+function pageStyleVariables(format: BookFormat, design: InteriorDesign, scale = 1, spreadWidth?: number) {
+  const trim=bookTrims[format.trim], pageWidth=trim.width*96, pageHeight=trim.height*96;
+  const bodyWidth=pageWidth-(design.marginInside+design.marginOutside)*96;
+  spreadWidth ??= pageWidth;
+  return {
+    "--paper-width": pageWidth + "px", "--paper-height": pageHeight + "px",
+    "--paper-text-width": bodyWidth + "px", "--paper-scale": scale,
+    "--paper-gap": "4px", "--spread-width": spreadWidth + "px",
+    "--paper-font": fontOptions[format.font].family, "--paper-size": format.size + "pt",
+    "--paper-leading": format.leading, "--heading-font": fontOptions[design.headingFont].family,
+    "--heading-size": design.headingSize + "pt", "--chapter-drop": (pageHeight * design.chapterDrop) + "px",
+    "--paragraph-indent": design.indent * 96 + "px", "--paragraph-gap": design.paragraphGap + "pt",
+    "--paper-align": design.alignment, "--paper-whitespace": design.autoFormat ? "normal" : "pre-wrap",
+    "--margin-top": design.marginTop * 96 + "px", "--margin-bottom": design.marginBottom * 96 + "px",
+    "--margin-inside": design.marginInside * 96 + "px", "--margin-outside": design.marginOutside * 96 + "px",
+    "--paper-color": design.paper === "white" ? "#ffffff" : "#fffaf0",
+  } as CSSProperties;
+}
+
+export function BookPageStats({book,onChange}:{book:Book;onChange:(book:Book)=>void}) {
+  const probe=useRef<HTMLDivElement>(null);
+  const cache=useRef<PreviewLayout|null>(null);
+  const [layout,setLayout]=useState<PreviewLayout|null>(null);
+  const [goal,setGoal]=useState(book.targetWordCount?.toString()??"");
+  const {chapters,format}=book;
+  const design=useMemo(()=>resolveDesign(format),[format]);
+  const formatKey=JSON.stringify(format)+"/false";
+  const bodyHeight=(bookTrims[format.trim].height-design.marginTop-design.marginBottom)*96;
+  const words=useMemo(()=>chapters.reduce((sum,chapter)=>sum+wordCount(chapter.body),0),[chapters]);
+  const written=chapters.filter(chapter=>chapter.body.trim()).length;
+  useEffect(()=>setGoal(book.targetWordCount?.toString()??""),[book.id,book.targetWordCount]);
+  useEffect(()=>{
+    const node=probe.current;
+    if(!node)return;
+    let cancelled=false,frame=0;
+    const pages:PreviewPage[]=[];
+    const previous=cache.current;
+    const iterator=paginateLive(chapters,node,bodyHeight,design,false,previous?.bookId===book.id&&previous.formatKey===formatKey?previous:null);
+    const measure=()=>{
+      if(cancelled)return;
+      const deadline=performance.now()+8;
+      do {
+        const item=iterator.next();
+        if(item.done){
+          const result={bookId:book.id,chapters,formatKey,pages};
+          cache.current=result;setLayout(result);node.replaceChildren();return;
+        }
+        pages.push(item.value);
+      }while(performance.now()<deadline);
+      frame=requestAnimationFrame(measure);
+    };
+    const timer=window.setTimeout(()=>{
+      // Load the same configured body and heading fonts before measuring.
+      const fonts=document.fonts;
+      const load=fonts?Promise.allSettled([fonts.load(format.size+"pt "+fontOptions[format.font].family),fonts.load(design.headingSize+"pt "+fontOptions[design.headingFont].family),fonts.ready]):Promise.resolve();
+      void load.then(()=>{if(!cancelled)frame=requestAnimationFrame(measure);});
+    },120);
+    return()=>{cancelled=true;window.clearTimeout(timer);cancelAnimationFrame(frame);node.replaceChildren();};
+  },[book.id,chapters,formatKey,bodyHeight,design,format.font,format.size]);
+  const current=layout?.bookId===book.id&&layout.formatKey===formatKey&&layout.chapters===chapters?layout.pages.length:null;
+  const estimated=current===null?null:estimateFinalPages(current,words,written,chapters.length,book.targetWordCount);
+  const saveGoal=()=>{
+    const value=goal.trim()?Number(goal):undefined;
+    if(value!==undefined&&(!Number.isSafeInteger(value)||value<1||value>10000000)){setGoal(book.targetWordCount?.toString()??"");return;}
+    if(value!==book.targetWordCount)onChange({...book,targetWordCount:value});
+  };
+  return <section className={styles.pageStats} aria-label="Book page counts">
+    <div className={styles.pageStatsHead}><div><h3>Book length</h3><p>Based on your current print layout · {bookTrims[format.trim].width} × {bookTrims[format.trim].height} in · {format.size} pt</p></div></div>
+    <div className={styles.pageStatsGrid}>
+      <div><span>Current pages</span><strong>{current===null?"…":current.toLocaleString("en-US")}</strong><small>{current===null?"Measuring manuscript…":"Written chapters, including layout blanks"}</small></div>
+      <div><span>Estimated final pages</span><strong>{estimated===null?"—":"~"+estimated.toLocaleString("en-US")}</strong><small>{book.targetWordCount?"Based on your final word-count goal":written<chapters.length?"Based on average length of written chapters":"All planned chapters have text; revisions may change this"}</small></div>
+    </div>
+    <div className={styles.pageGoal}><label>Final word-count goal (optional)<input type="number" min={1} max={10000000} step={1} value={goal} placeholder="e.g. 120000" onChange={event=>setGoal(event.target.value)} onBlur={saveGoal} onKeyDown={event=>{if(event.key==="Enter")event.currentTarget.blur();}}/></label><small>Set a goal to project the length after revisions. Estimates exclude front or back matter not in your manuscript.</small></div>
+    <div aria-hidden="true" ref={probe} className={styles.pageBody+" "+styles.probe} style={pageStyleVariables(format,design)}/>
+  </section>;
+}
+
 type PreviewTool = "notes" | "vision" | "assistant";
 export function BookPreview({ book, activeChapterId, format, onFormatChange, onChapterChange, renderTools, onClose }: {
   book: Book;
@@ -329,19 +408,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
     setEditing(value=>!value);
   }
   function toggleTool(next: PreviewTool | "design") { setTool(old=>old===next?null:next); setFocus(true); }
-  const pageStyles = {
-    "--paper-width": pageWidth + "px", "--paper-height": pageHeight + "px",
-    "--paper-text-width": bodyWidth + "px", "--paper-scale": scale,
-    "--paper-gap": "4px", "--spread-width": spreadWidth + "px",
-    "--paper-font": fontOptions[format.font].family, "--paper-size": format.size + "pt",
-    "--paper-leading": format.leading, "--heading-font": fontOptions[design.headingFont].family,
-    "--heading-size": design.headingSize + "pt", "--chapter-drop": (pageHeight * design.chapterDrop) + "px",
-    "--paragraph-indent": design.indent * 96 + "px", "--paragraph-gap": design.paragraphGap + "pt",
-    "--paper-align": design.alignment, "--paper-whitespace": design.autoFormat ? "normal" : "pre-wrap",
-    "--margin-top": design.marginTop * 96 + "px", "--margin-bottom": design.marginBottom * 96 + "px",
-    "--margin-inside": design.marginInside * 96 + "px", "--margin-outside": design.marginOutside * 96 + "px",
-    "--paper-color": design.paper === "white" ? "#ffffff" : "#fffaf0",
-  } as CSSProperties;
+  const pageStyles = pageStyleVariables(format,design,scale,spreadWidth);
 
   const printChapterPages = pages.filter(item => item.chapterId === artworkChapter?.id && !item.blank);
   const printSource = useRef<HTMLDivElement>(null);
