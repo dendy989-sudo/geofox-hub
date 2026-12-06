@@ -36,3 +36,23 @@ export function styleRun(kinds:TextStyle["kind"][],text=""){
  const header=message&&isMessageHeader(text);
  return {fontWeight:kinds.includes("bold")||header?"600":undefined,fontStyle:kinds.includes("italic")?"italic":undefined,textDecoration:kinds.includes("underline")?"underline":undefined,fontFamily:message?"Arial, sans-serif":undefined,fontSize:message?(header?".76em":".90em"):undefined,color:message?(header?"#625f69":"#303039"):undefined,letterSpacing:header?".02em":undefined};
 }
+
+/** Insert an explicit scene marker without deleting prose or inheriting text styles. */
+export function insertSceneBreak(body:string,offset:number,styles:TextStyle[]=[]){
+ const at=Math.max(0,Math.min(body.length,Math.trunc(offset)));
+ const before=body.slice(0,at),after=body.slice(at);
+ const newline=body.includes("\r\n")?"\r\n":"\n";
+ const previousBreaks=before.match(/(?:\r\n|\n|\r){1,2}$/)?.[0]??"";
+ const followingBreaks=after.match(/^(?:\r\n|\n|\r){1,2}/)?.[0]??"";
+ const count=(value:string)=>(value.match(/\r\n|\n|\r/g)??[]).length;
+ const prefix=before.length?newline.repeat(2-count(previousBreaks)):"";
+ const suffix=newline.repeat(2-count(followingBreaks));
+ const insertion=prefix+"◇"+suffix;
+ const delta=insertion.length;
+ const textStyles=styles.flatMap(style=>{
+   if(style.end<=at)return [style];
+   if(style.start>=at)return [{...style,start:style.start+delta,end:style.end+delta}];
+   return [{...style,end:at},{...style,start:at+delta,end:style.end+delta}];
+ });
+ return {body:before+insertion+after,textStyles,caret:at+delta+followingBreaks.length};
+}
