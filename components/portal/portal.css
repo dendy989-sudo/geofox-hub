@@ -88,3 +88,19 @@
 .portal-dashboard .portal-notice-empty a {text-decoration:underline}
 .portal-dashboard .portal-more-notices summary {padding:12px 16px;font-size:13px;color:var(--portal-purple);cursor:pointer}
 @media(max-width:480px){.portal-dashboard .portal-metric-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.portal-dashboard .portal-metric {padding:12px}}
+
+/* App-first dashboard with a dedicated notification rail. */
+.portal-dashboard .portal-dashboard-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:28px;align-items:start;margin-top:30px}
+.portal-dashboard .portal-dashboard-primary,.portal-dashboard .portal-dashboard-sidebar {min-width:0}
+.portal-dashboard .portal-dashboard-primary>.portal-section-heading:first-child,.portal-dashboard .portal-dashboard-sidebar>.portal-section-heading:first-child {margin-top:0}
+.portal-dashboard .portal-dashboard-primary .portal-app-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.portal-dashboard .portal-dashboard-primary .portal-metric-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+.portal-dashboard .portal-dashboard-sidebar {padding:16px;background:#fff;border:1px solid var(--portal-line);border-radius:14px}
+.portal-dashboard .portal-dashboard-sidebar .portal-section-heading {margin-bottom:12px}
+.portal-dashboard .portal-dashboard-sidebar .portal-notifications {border:0;border-top:1px solid var(--portal-line);border-radius:0;max-height:640px;overflow:auto;scrollbar-width:thin}
+.portal-dashboard .portal-dashboard-sidebar .portal-notice {padding:13px 2px;gap:10px}
+.portal-dashboard .portal-dashboard-sidebar .portal-notice-empty {padding:14px 2px}
+.portal-dashboard .portal-dashboard-sidebar .portal-more-notices summary {padding:12px 2px}
+@media(max-width:1000px){.portal-dashboard .portal-dashboard-layout {grid-template-columns:minmax(0,1fr) minmax(240px,290px);gap:18px}.portal-dashboard .portal-dashboard-primary .portal-app-grid {grid-template-columns:1fr}.portal-dashboard .portal-dashboard-primary .portal-metric-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:740px){.portal-dashboard .portal-dashboard-layout {grid-template-columns:1fr;gap:24px;margin-top:24px}.portal-dashboard .portal-dashboard-primary .portal-app-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.portal-dashboard .portal-dashboard-sidebar .portal-notifications {max-height:440px}}
+@media(max-width:520px){.portal-dashboard .portal-dashboard-primary .portal-app-grid {grid-template-columns:1fr}}
