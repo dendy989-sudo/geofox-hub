@@ -42,18 +42,18 @@ export default async function HubPage() {
           <>
             <div className="portal-dashboard-layout">
               <div className="portal-dashboard-primary">
+            <div className="portal-section-heading"><h2>Quick overview</h2><span>From your active apps</span></div>
+            <div className="portal-metric-grid">{summaries.map(s => <Link key={s.name} href={s.href} className="portal-metric" data-app={s.name}><span>{s.name}</span><strong>{s.value}</strong><small>{s.label}</small></Link>)}</div>
             <div className="portal-section-heading"><h2>Your apps</h2><span>{context.apps.length} available {context.apps.length === 1 ? "workspace" : "workspaces"}</span></div>
             <div className="portal-app-grid">
               {context.apps.map(app => (
-                <Link key={app.slug} href={app.href} className="portal-app-card">
+                <Link key={app.slug} href={app.href} className="portal-app-card" data-app={app.slug}>
                   {app.slug === "inkfox" ? <InkfoxMark size={44} /> : <span className="portal-app-card-icon"><Icon name={app.icon} size={23} /></span>}
                   <div className="portal-app-copy"><h3>{app.name}</h3><p>{app.description}</p></div>
                   <span className="portal-app-open" aria-hidden="true"><Icon name="arrow" size={17} /></span>
                 </Link>
               ))}
             </div>
-            <div className="portal-section-heading"><h2>Quick overview</h2><span>From your active apps</span></div>
-            <div className="portal-metric-grid">{summaries.map(s => <Link key={s.name} href={s.href} className="portal-metric"><span>{s.name}</span><strong>{s.value}</strong><small>{s.label}</small></Link>)}</div>
               </div>
               <aside className="portal-dashboard-sidebar" aria-label="Dashboard notifications">
             <div className="portal-section-heading"><h2>Notifications</h2><span>{notices.length} items</span></div>
