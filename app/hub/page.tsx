@@ -40,14 +40,8 @@ export default async function HubPage() {
         </section>
         {context.apps.length ? (
           <>
-            <div className="portal-section-heading"><h2>Quick overview</h2><span>From your active apps</span></div>
-            <div className="portal-metric-grid">{summaries.map(s => <Link key={s.name} href={s.href} className="portal-metric"><span>{s.name}</span><strong>{s.value}</strong><small>{s.label}</small></Link>)}</div>
-            <div className="portal-section-heading"><h2>Notifications</h2><span>{notices.length} items</span></div>
-            <section className="portal-notifications" aria-label="Notifications">
-              {notices.length ? notices.slice(0,8).map((n,i)=><Link key={i} href={n.href} className="portal-notice"><span className={"portal-notice-dot"+(n.urgent?" urgent":"")} /><div><strong>{n.title}</strong><small>{n.app} · {n.detail}</small></div><Icon name="arrow" size={16}/></Link>) : <p className="portal-notice-empty">{summaries.some(s=>s.unavailable)?"No notifications from available data. Some apps could not be checked.":"No current alerts from connected notification sources."}</p>}
-              {notices.length>8 && <details className="portal-more-notices"><summary>Show {notices.length-8} more</summary>{notices.slice(8).map((n,i)=><Link key={i} href={n.href} className="portal-notice"><span className={"portal-notice-dot"+(n.urgent?" urgent":"")} /><div><strong>{n.title}</strong><small>{n.app} · {n.detail}</small></div><Icon name="arrow" size={16}/></Link>)}</details>}
-              {summaries.filter(s=>s.unavailable).map(s=><p className="portal-notice-empty" key={s.name}>{s.name}: updates unavailable. <Link href={s.href}>Open app</Link></p>)}
-            </section>
+            <div className="portal-dashboard-layout">
+              <div className="portal-dashboard-primary">
             <div className="portal-section-heading"><h2>Your apps</h2><span>{context.apps.length} available {context.apps.length === 1 ? "workspace" : "workspaces"}</span></div>
             <div className="portal-app-grid">
               {context.apps.map(app => (
@@ -57,6 +51,18 @@ export default async function HubPage() {
                   <span className="portal-app-open" aria-hidden="true"><Icon name="arrow" size={17} /></span>
                 </Link>
               ))}
+            </div>
+            <div className="portal-section-heading"><h2>Quick overview</h2><span>From your active apps</span></div>
+            <div className="portal-metric-grid">{summaries.map(s => <Link key={s.name} href={s.href} className="portal-metric"><span>{s.name}</span><strong>{s.value}</strong><small>{s.label}</small></Link>)}</div>
+              </div>
+              <aside className="portal-dashboard-sidebar" aria-label="Dashboard notifications">
+            <div className="portal-section-heading"><h2>Notifications</h2><span>{notices.length} items</span></div>
+            <section className="portal-notifications" aria-label="Notifications">
+              {notices.length ? notices.slice(0,8).map((n,i)=><Link key={i} href={n.href} className="portal-notice"><span className={"portal-notice-dot"+(n.urgent?" urgent":"")} /><div><strong>{n.title}</strong><small>{n.app} · {n.detail}</small></div><Icon name="arrow" size={16}/></Link>) : <p className="portal-notice-empty">{summaries.some(s=>s.unavailable)?"No notifications from available data. Some apps could not be checked.":"No current alerts from connected notification sources."}</p>}
+              {notices.length>8 && <details className="portal-more-notices"><summary>Show {notices.length-8} more</summary>{notices.slice(8).map((n,i)=><Link key={i} href={n.href} className="portal-notice"><span className={"portal-notice-dot"+(n.urgent?" urgent":"")} /><div><strong>{n.title}</strong><small>{n.app} · {n.detail}</small></div><Icon name="arrow" size={16}/></Link>)}</details>}
+              {summaries.filter(s=>s.unavailable).map(s=><p className="portal-notice-empty" key={s.name}>{s.name}: updates unavailable. <Link href={s.href}>Open app</Link></p>)}
+            </section>
+              </aside>
             </div>
           </>
         ) : (
