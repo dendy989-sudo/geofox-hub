@@ -50,7 +50,7 @@ export async function getPortalContext(): Promise<PortalContext> {
   const staffResult = await service.from("hub_staff").select("active,role").eq("user_id", user.id).maybeSingle();
   if (staffResult.error) failure(staffResult.error);
   const staff = staffResult.data?.active ? await getHubContext() : null;
-  const rawDisplayName = staff?.staff.displayName || (typeof user.user_metadata?.display_name === "string" ? user.user_metadata.display_name : "") || user.email.split("@")[0];
+  const rawDisplayName = (typeof user.user_metadata?.display_name === "string" ? user.user_metadata.display_name.trim() : "") || staff?.staff.displayName || user.email.split("@")[0];
   // This is display-only, user-editable metadata. Normalize it without blocking
   // an otherwise valid account from opening the Hub.
   const displayName = rawDisplayName.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "Client";
