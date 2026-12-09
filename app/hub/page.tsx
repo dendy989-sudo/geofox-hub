@@ -24,15 +24,15 @@ export default async function HubPage() {
     } else problem = "We couldn’t open your Hub. Please try again in a moment.";
   }
   if (!context) return <div className="portal-root"><PortalHeader displayName="Geofox" /><main className="portal-main"><div className="portal-welcome"><div><h1>Let’s reconnect your Hub.</h1><p role="alert">{problem}</p><div className="portal-links"><Link className="portal-button" href="/hub">Try again</Link><Link href="/login">Sign in</Link></div></div></div></main></div>;
-  const firstName = context.user.displayName.split(" ")[0] || "there";
+  const firstName = context.user.displayName.trim().split(/\s+/)[0] || "there";
   return (
-    <div className="portal-root">
+    <div className="portal-root portal-dashboard">
       <a className="skip-link" href="#portal-content">Skip to your apps</a>
       <PortalHeader displayName={context.user.displayName} />
       <main id="portal-content" className="portal-main" tabIndex={-1}>
         <section className="portal-intro">
-          <p className="portal-eyebrow">YOUR GEOFOX HUB</p>
-          <h1>Welcome, {firstName}.</h1>
+          <p className="portal-eyebrow">DASHBOARD</p>
+          <h1>Welcome, {firstName}</h1>
           <p>{context.isOwner ? "Your clients, projects, and workspaces. All in one place." : "A shared space for your projects, conversations, and the next thing we’re building together."}</p>
         </section>
         {context.apps.length ? (
@@ -41,10 +41,9 @@ export default async function HubPage() {
             <div className="portal-app-grid">
               {context.apps.map(app => (
                 <Link key={app.slug} href={app.href} className="portal-app-card">
-                  {app.slug === "inkfox" ? <InkfoxMark /> : <span className="portal-app-card-icon"><Icon name={app.icon} size={26} /></span>}
-                  <h3>{app.name}</h3>
-                  <p>{app.description}</p>
-                  <span className="portal-app-open">Open {app.name}<Icon name="external" size={15} /></span>
+                  {app.slug === "inkfox" ? <InkfoxMark size={44} /> : <span className="portal-app-card-icon"><Icon name={app.icon} size={23} /></span>}
+                  <div className="portal-app-copy"><h3>{app.name}</h3><p>{app.description}</p></div>
+                  <span className="portal-app-open" aria-hidden="true"><Icon name="arrow" size={17} /></span>
                 </Link>
               ))}
             </div>
