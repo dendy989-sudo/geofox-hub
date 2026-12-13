@@ -16,7 +16,49 @@ import { StyledText, ManuscriptFormat } from "./manuscript-format";
 import styles from "./book-preview.module.css";
 
 type PageParagraph = { text: string; indent: boolean; scene: boolean; dropCap: DropCapLayout | null; formatting?: TextStyle[]; messageRole?: "header" | "body" };
+type PoetryRole = "poem" | "part" | "title" | "copyright" | "contents" | "back" | "front";
+function isPoetry(book: Book) { return /\bpoetry\b/i.test(book.genre); }
+
+// Poetry books can use the existing editable manuscript records and custom
+// overview sections. No private manuscript text is bundled in the application.
+function poetryRoles(book: Book): Map<string, PoetryRole> | undefined {
+  if (!isPoetry(book)) return undefined;
+  const groups = new Map<string,string>();
+  for (const section of book.overviewSections ?? [])
+    for (const id of section.chapterIds) groups.set(id, section.title);
+  return new Map(book.chapters.map(chapter => {
+    const group = groups.get(chapter.id) ?? "";
+    const title = chapter.title.trim();
+    let role: PoetryRole = "poem";
+    if (/^front matter$/i.test(group.trim())) {
+      role = title === book.title.trim() ? "title" : /^copyright$/i.test(title) ? "copyright" : /^contents$/i.test(title) ? "contents" : "front";
+    } else if (/^back matter$/i.test(group.trim())) role = "back";
+    else if (group === chapter.title && /^part\b/i.test(title)) role = "part";
+    return [chapter.id,role];
+  }));
+}
+function poetryHeadingStyle(role?: PoetryRole): CSSProperties {
+  if (role === "title" || role === "part") return { paddingTop: "1.65in", fontWeight: 400, whiteSpace: "pre-line", lineHeight: 1.25 };
+  if (role) return { fontWeight: 400, paddingTop: role === "copyright" ? ".65in" : "var(--chapter-drop)" };
+  return {};
+}
+function poetryHeading(title: string, role?: PoetryRole) {
+  return role === "part" ? title.replace(/\s+[—–]\s+/, "\n") : title;
+}
+function poetryParagraphStyle(role?: PoetryRole): CSSProperties {
+  if (role === "title" || role === "part" || role === "front") return { textAlign: "center", textIndent: 0 };
+  if (role === "copyright") return { textAlign: "left", fontSize: "9pt", lineHeight: 1.4, textIndent: 0 };
+  if (role === "contents") return { textAlign: "left", textIndent: 0, fontSize: "10pt", lineHeight: 1.45 };
+  if (role) return { textAlign: "left", whiteSpace: "pre-wrap", textIndent: 0 };
+  return {};
+}
+const contentsRowStyle: CSSProperties = { display: "flex", justifyContent: "space-between", gap: "1em", alignItems: "baseline" };
+const contentsNumberStyle: CSSProperties = { flexShrink: 0, fontVariantNumeric: "tabular-nums" };
+function contentsLines(text: string) { return text.split("\n").filter(line => line.trim()); }
+function contentsIsPart(line: string) { return /^Part\s+[IVXLCDM]+\b/i.test(line.trim()); }
+
 type PreviewPage = {
+  poetryRole?: PoetryRole;
   chapterId: string;
   title?: string;
   art?: ChapterArt;
@@ -49,9 +91,9 @@ function lastFittingOffset(start: number, end: number, offsetAt: (index: number)
 }
 
 
-function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: number, design: InteriorDesign, includeOutlines: boolean): Generator<PreviewPage> {
+function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: number, design: InteriorDesign, includeOutlines: boolean, publicationRole?: PoetryRole): Generator<PreviewPage> {
   let pageNumber = 0;
-  const typesetDropCap = createDropCapTypesetter(probe);
+  const typesetDropCap = publicationRole ? () => null : createDropCapTypesetter(probe);
   for (const [index, chapter] of chapters.entries()) {
     if (!includeOutlines && !chapter.body.trim()) continue;
     if (design.rectoStart && (pageNumber + 1) % 2 === 0) {
@@ -59,10 +101,11 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
     }
     const title = chapter.title.trim() || sectionLabel(chapters, index);
     const art = resolveChapterArt(design, chapter.id);
-    let page: PreviewPage = { chapterId: chapter.id, title, art, text: [], number: ++pageNumber };
+    let page: PreviewPage = { chapterId: chapter.id, title, art, text: [], number: ++pageNumber, poetryRole: publicationRole };
     const heading = document.createElement("h3");
     heading.className = styles.chapterHeading;
-    heading.textContent = title;
+    heading.textContent = poetryHeading(title, publicationRole);
+    Object.assign(heading.style, poetryHeadingStyle(publicationRole));
     heading.dir = "auto";
     probe.replaceChildren(heading);
     if (hasHeadingArt(art)) {
@@ -82,7 +125,7 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
     let opening = true;
     let chapterOpening = true;
     let sourceCursor = 0;
-    for (const item of prepareParagraphs(chapter.body, design.autoFormat)) {
+    for (const item of prepareParagraphs(chapter.body, publicationRole ? false : design.autoFormat)) {
       const paragraph = item.scene ? sceneBreakText(item.text,design.sceneBreaks) : item.text;
       const sourceIndex = chapter.body.indexOf(item.text, sourceCursor);
       if(sourceIndex >= 0) sourceCursor = sourceIndex + item.text.length;
@@ -91,6 +134,21 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
       const initial = chapterOpening && !item.scene && !role ? typesetDropCap(paragraph, formatting) : null;
       function fill(node: HTMLElement, start:number,end:number, dropCap:DropCapLayout | null) {
         const value=paragraph.slice(start,end);
+        if (publicationRole === "contents") {
+          node.replaceChildren(...contentsLines(value).map(line => {
+            const row = document.createElement("span");
+            Object.assign(row.style, contentsRowStyle);
+            const name = document.createElement("span");
+            name.textContent = line.trim();
+            if (contentsIsPart(line)) name.style.fontWeight = "600";
+            const number = document.createElement("span");
+            Object.assign(number.style, contentsNumberStyle);
+            number.textContent = "000";
+            row.append(name,number);
+            return row;
+          }));
+          return;
+        }
         const marks=sliceStyles(formatting,start,end);
         const styledNodes=(text:string,styles:TextStyle[])=>runs(text,styles).map(run=>{const span=document.createElement("span");Object.assign(span.style,styleRun(run.kinds,run.text));span.textContent=run.text;return span;});
         if(!dropCap){node.replaceChildren(...styledNodes(value,marks));return;}
@@ -103,7 +161,7 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
         cap.append(prefix,letter);
         node.replaceChildren(cap,...styledNodes(value.slice(dropCap.end),sliceStyles(marks,dropCap.end,value.length)));
       }
-      const boundaries = Array.from(paragraph.matchAll(/[^ \t\n]+[ \t\n]*|[ \t\n]+/gu), match => match.index + match[0].length);
+      const boundaries = Array.from(paragraph.matchAll(publicationRole ? /[^\n]+\n?|\n/gu : /[^ \t\n]+[ \t\n]*|[ \t\n]+/gu), match => match.index + match[0].length);
       let graphemes: Intl.Segments | undefined;
       let start = 0;
       let boundary = 0;
@@ -111,12 +169,12 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
         const candidate = document.createElement("p");
         candidate.className = styles.paragraph;
         candidate.dir = "auto";
-        const indent = !item.scene && start === 0 && (!opening || design.openingIndent);
+        const indent = !publicationRole && !item.scene && start === 0 && (!opening || design.openingIndent);
         const dropCap = start === 0 ? initial : null;
         candidate.dataset.dropCap = String(Boolean(dropCap));
         candidate.dataset.indent = String(indent);
         candidate.dataset.scene = String(item.scene);
-        Object.assign(candidate.style,messageParagraphStyle(role));
+        Object.assign(candidate.style,messageParagraphStyle(role),poetryParagraphStyle(publicationRole));
         probe.append(candidate);
         const fits = (end: number) => {
           let length = Math.min(end - start, 8192);
@@ -127,6 +185,15 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
             length = Math.min(end - start, length * 2);
           }
         };
+        // A verse stanza that does not fit the remaining page starts on the
+        // next page. Oversized stanzas can still split at line boundaries.
+        if (publicationRole === "poem" && start === 0 && page.text.length && !fits(paragraph.length)) {
+          candidate.remove();
+          yield page;
+          page = { chapterId: chapter.id, art, text: [], number: ++pageNumber, poetryRole: publicationRole };
+          probe.replaceChildren();
+          continue;
+        }
         while (boundaries[boundary] <= start || (dropCap && boundaries[boundary] < dropCap.end)) boundary++;
         let end = lastFittingOffset(boundary, boundaries.length - 1, i => boundaries[i], fits);
         if (!end && !page.title && !page.text.length) {
@@ -147,7 +214,7 @@ function* paginate(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: numbe
         } else candidate.remove();
         if (start < paragraph.length) {
           yield page;
-          page = { chapterId: chapter.id, art, text: [], number: ++pageNumber };
+          page = { chapterId: chapter.id, art, text: [], number: ++pageNumber, poetryRole: publicationRole };
           probe.replaceChildren();
         }
       }
@@ -165,7 +232,7 @@ function PreviewParagraphText({paragraph}:{paragraph:PageParagraph}) {
 
 // Reuse measured pages for untouched chapters during live editing. Page numbers
 // and recto blanks are reassigned from the current chapter order.
-function* paginateLive(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: number, design: InteriorDesign, includeOutlines: boolean, previous: PreviewLayout | null): Generator<PreviewPage> {
+function* paginateLive(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: number, design: InteriorDesign, includeOutlines: boolean, previous: PreviewLayout | null, roles?: ReadonlyMap<string,PoetryRole>): Generator<PreviewPage> {
   const oldChapters = new Map(previous?.chapters.map((chapter,index)=>[chapter.id,{chapter,index}]) ?? []);
   const oldPages = new Map<string,PreviewPage[]>();
   for(const page of previous?.pages??[]) {
@@ -179,11 +246,12 @@ function* paginateLive(chapters: Chapter[], probe: HTMLDivElement, bodyHeight: n
     if(design.rectoStart&&(number+1)%2===0)yield {chapterId:"",blank:true,text:[],number:++number};
     const old=oldChapters.get(chapter.id);
     const cached=oldPages.get(chapter.id);
+    const publicationRole = roles?.get(chapter.id);
     const title=chapter.title.trim()||sectionLabel(chapters,index);
-    const unchanged=old&&cached?.length&&old.chapter.body===chapter.body&&
+    const unchanged=old&&cached?.length&&cached[0].poetryRole===publicationRole&&old.chapter.body===chapter.body&&
       (old.chapter.title.trim()||sectionLabel(previous!.chapters,old.index))===title&&
       (old.chapter.textStyles===chapter.textStyles||JSON.stringify(old.chapter.textStyles)===JSON.stringify(chapter.textStyles));
-    const source=unchanged?cached!:paginate([{...chapter,title}],probe,bodyHeight,design,includeOutlines);
+    const source=unchanged?cached!:paginate([{...chapter,title}],probe,bodyHeight,design,includeOutlines,publicationRole);
     for(const page of source)if(!page.blank)yield {...page,number:++number};
   }
 }
@@ -229,7 +297,8 @@ export function BookPageCountProvider({book,children}:{book:Book;children:ReactN
   const [layout,setLayout]=useState<PreviewLayout|null>(null);
   const {chapters,format}=book;
   const design=useMemo(()=>resolveDesign(format),[format]);
-  const formatKey=JSON.stringify(format)+"/false";
+  const roles=useMemo(()=>poetryRoles(book),[book]);
+  const formatKey=JSON.stringify(format)+"/false/"+isPoetry(book);
   const bodyHeight=(bookTrims[format.trim].height-design.marginTop-design.marginBottom)*96;
   useEffect(()=>{
     const node=probe.current;
@@ -237,7 +306,7 @@ export function BookPageCountProvider({book,children}:{book:Book;children:ReactN
     let cancelled=false,frame=0;
     const pages:PreviewPage[]=[];
     const previous=cache.current;
-    const iterator=paginateLive(chapters,node,bodyHeight,design,false,previous?.bookId===book.id&&previous.formatKey===formatKey?previous:null);
+    const iterator=paginateLive(chapters,node,bodyHeight,design,false,previous?.bookId===book.id&&previous.formatKey===formatKey?previous:null,roles);
     const measure=()=>{
       if(cancelled)return;
       const deadline=performance.now()+8;
@@ -258,7 +327,7 @@ export function BookPageCountProvider({book,children}:{book:Book;children:ReactN
       void load.then(()=>{if(!cancelled)frame=requestAnimationFrame(measure);});
     },120);
     return()=>{cancelled=true;window.clearTimeout(timer);cancelAnimationFrame(frame);node.replaceChildren();};
-  },[book.id,chapters,formatKey,bodyHeight,design,format.font,format.size]);
+  },[book.id,chapters,formatKey,bodyHeight,design,format.font,format.size,roles]);
   const counts=useMemo(()=>layout?.bookId===book.id&&layout.formatKey===formatKey&&layout.chapters===chapters?summarizePages(layout.pages):null,[layout,book.id,formatKey,chapters]);
   return <PageCountsContext.Provider value={counts}>
     <div aria-hidden="true" ref={probe} className={styles.pageBody+" "+styles.probe} style={pageStyleVariables(format,design)}/>
@@ -300,7 +369,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
   renderTools: (tool: PreviewTool, chapterId?: string) => ReactNode;
   onClose: () => void;
 }) {
-  const [scope, setScope] = useState<"chapter" | "book">("chapter");
+  const [scope, setScope] = useState<"chapter" | "book">(() => isPoetry(book) ? "book" : "chapter");
   const [display, setDisplay] = useState<"spread" | "single">("spread");
   const [fit, setFit] = useState<"screen" | "width">("screen");
   const [manualZoom, setManualZoom] = useState<number | null>(null);
@@ -320,7 +389,8 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
   const bookId = book.id;
   const trim = bookTrims[format.trim];
   const design = useMemo(() => resolveDesign(format), [format]);
-  const formatKey = JSON.stringify(format) + "/" + includeOutlines;
+  const roles=useMemo(()=>poetryRoles(book),[book]);
+  const formatKey = JSON.stringify(format) + "/" + includeOutlines + "/" + isPoetry(book);
   const pageWidth = trim.width * 96;
   const pageHeight = trim.height * 96;
   const bodyWidth = pageWidth - (design.marginInside + design.marginOutside) * 96;
@@ -367,7 +437,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
     if (!node) return;
     const pages: PreviewPage[] = [];
     const previous=layoutCache.current;
-    const iterator = paginateLive(chapters, node, bodyHeight, design, includeOutlines, previous?.bookId===bookId&&previous.formatKey===formatKey?previous:null);
+    const iterator = paginateLive(chapters, node, bodyHeight, design, includeOutlines, previous?.bookId===bookId&&previous.formatKey===formatKey?previous:null,roles);
     let frame = 0;
     let cancelled = false;
     const measure = () => {
@@ -402,11 +472,12 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
       cancelAnimationFrame(frame);
       node.replaceChildren();
     };
-  }, [bookId, chapters, formatKey, bodyHeight, design, includeOutlines]);
+  }, [bookId, chapters, formatKey, bodyHeight, design, includeOutlines, roles]);
 
   const matchingLayout = layout?.bookId === bookId && layout.formatKey === formatKey ? layout : null;
   const ready = matchingLayout?.chapters === chapters;
   const pages = matchingLayout?.pages ?? [];
+  const tocNumbers = new Map(pages.filter(p=>p.title&&(p.poetryRole==='poem'||p.poetryRole==='part')).map(p=>[p.title!,p.number]));
   const chapter = chapters.find(({ id }) => id === (previewChapterId ?? activeChapterId)) ?? chapters[0];
   const chapterPages = pages.filter(({ chapterId }) => chapterId === chapter?.id);
   const shownPages = scope === "chapter" ? chapterPages : pages;
@@ -453,7 +524,8 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
   function toggleTool(next: PreviewTool | "design") { setTool(old=>old===next?null:next); setFocus(true); }
   const pageStyles = pageStyleVariables(format,design,scale,spreadWidth);
 
-  const printChapterPages = pages.filter(item => item.chapterId === artworkChapter?.id && !item.blank);
+  const printWholePoetry = isPoetry(book) && scope === "book";
+  const printChapterPages = printWholePoetry ? pages.filter(item=>item.poetryRole!=="back") : pages.filter(item => item.chapterId === artworkChapter?.id && !item.blank);
   const printSource = useRef<HTMLDivElement>(null);
   async function printChapter(size: "book" | "letter") {
     if (!ready || !printSource.current || !printChapterPages.length) return;
@@ -467,7 +539,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
     doc.open();
     doc.write("<!doctype html><html><head><title>Print chapter</title></head><body></body></html>");
     doc.close();
-    doc.title = artworkChapter?.title || "Print chapter";
+    doc.title = printWholePoetry ? book.title : artworkChapter?.title || "Print chapter";
     const stylesReady = Array.from(document.querySelectorAll('link[rel="stylesheet"],style')).map(source => {
       const clone = source.cloneNode(true) as HTMLElement;
       if (clone.tagName !== "LINK") { doc.head.append(clone); return Promise.resolve(); }
@@ -523,7 +595,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
     const blank = !item || item.blank;
     const showDecoration = Boolean(art && (item?.title || art.everyPage));
     const actualSide = side === "single" ? (item && item.number % 2 === 0 ? "left" : "right") : side;
-    const runningHeader = item && !item.title ? (item.number % 2 === 0 ? book.author?.trim() : book.title.trim()) : undefined;
+    const runningHeader = item && !item.title && !item.poetryRole ? (item.number % 2 === 0 ? book.author?.trim() : book.title.trim()) : undefined;
     return <article className={styles.sheet} data-side={actualSide} data-single={side === "single"} data-blank={Boolean(blank)}
       aria-label={blank ? "Blank facing page" : "Book page " + (item?.number ?? "")} key={item?.number ?? side}>
       {!blank && item && <>
@@ -532,13 +604,13 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
         {art && showDecoration && hasCornerArt(art) && <><BookOrnament motif={art.motif} className={styles.cornerTop}/><BookOrnament motif={art.motif} className={styles.cornerBottom}/></>}
         <div className={styles.pageBody}>
           {item.title && <>
-            <h3 className={styles.chapterHeading} dir="auto">{item.title}</h3>
+            <h3 className={styles.chapterHeading} style={poetryHeadingStyle(item.poetryRole)} dir="auto">{poetryHeading(item.title,item.poetryRole)}</h3>
             {art && hasHeadingArt(art) && <div className={styles.headingOrnament}><BookOrnament motif={art.motif}/></div>}
             {art?.hint.trim() && <p className={styles.chapterHint} dir="auto">{art.hint.trim()}</p>}
           </>}
-          {item.text.map((paragraph, index) => <p key={index} className={styles.paragraph} data-indent={paragraph.indent} data-scene={paragraph.scene} data-drop-cap={Boolean(paragraph.dropCap)} style={messageParagraphStyle(paragraph.messageRole)} dir="auto"><PreviewParagraphText paragraph={paragraph}/></p>)}
+          {item.text.map((paragraph, index) => <p key={index} className={styles.paragraph} data-indent={paragraph.indent} data-scene={paragraph.scene} data-drop-cap={Boolean(paragraph.dropCap)} style={{...messageParagraphStyle(paragraph.messageRole),...poetryParagraphStyle(item.poetryRole)}} dir="auto">{item.poetryRole==="contents"?contentsLines(paragraph.text).map((line,i)=><span key={i} style={contentsRowStyle}><span style={{fontWeight:contentsIsPart(line)?600:400}}>{line.trim()}</span><span style={contentsNumberStyle}>{tocNumbers.get(line.trim())??""}</span></span>):<PreviewParagraphText paragraph={paragraph}/>}</p>)}
         </div>
-        <span className={styles.folio} aria-hidden="true">{item.number}</span>
+        {(!item.poetryRole || item.poetryRole==="poem") && <span className={styles.folio} aria-hidden="true">{item.number}</span>}
       </>}
     </article>;
   }
@@ -553,7 +625,7 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
         <select className={styles.compactChapter} aria-label="Choose preview chapter or whole book" title="Choose chapter or whole book" value={scope==="book"?"__book__":chapter?.id??""} onChange={event=>{const value=event.target.value;if(value==="__book__"){setScope("book");}else{setPreviewChapterId(value);setScope("chapter");}}}>
           <option value="__book__" disabled={editing}>Whole book</option>
           {!chapters.length&&<option value="">No chapters</option>}
-          {chapters.map((item,index)=><option key={item.id} value={item.id}>{sectionLabel(chapters,index)}{item.title&&item.title!==sectionLabel(chapters,index)?" · "+item.title:""}</option>)}
+          {chapters.map((item,index)=><option key={item.id} value={item.id}>{isPoetry(book)?item.title||"Untitled poem":sectionLabel(chapters,index)+(item.title&&item.title!==sectionLabel(chapters,index)?" · "+item.title:"")}</option>)}
         </select>
         <div className={styles.compactPagination} aria-label="Preview pages">
           <button type="button" className={styles.toolbarButton} aria-label={spread?"Previous spread":"Previous page"} title="Previous" disabled={!ready||pageWindow.previous<0} onClick={()=>go(pageWindow.previous)}><Icon name="chevron" size={15} className={styles.previous}/></button>
@@ -581,8 +653,8 @@ export function BookPreview({ book, activeChapterId, format, onFormatChange, onC
           </div>
         </details>
         <details className={styles.toolbarMenu}>
-          <summary className={styles.toolbarButton} title="Print chapter" aria-label="Print chapter"><Icon name="printer" size={16}/><Icon name="chevron" size={10}/></summary>
-          <div className={styles.toolbarPopover}><strong>Print chapter</strong><button type="button" className={styles.toolbarMenuAction} disabled={!ready||!printChapterPages.length} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");void printChapter("book");}}>Book size</button><button type="button" className={styles.toolbarMenuAction} disabled={!ready||!printChapterPages.length} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");void printChapter("letter");}}>Full page (US Letter)</button></div>
+          <summary className={styles.toolbarButton} title={printWholePoetry?"Print book interior":"Print chapter"} aria-label={printWholePoetry?"Print book interior":"Print chapter"}><Icon name="printer" size={16}/><Icon name="chevron" size={10}/></summary>
+          <div className={styles.toolbarPopover}><strong>{printWholePoetry?"Print book interior":"Print chapter"}</strong><button type="button" className={styles.toolbarMenuAction} disabled={!ready||!printChapterPages.length} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");void printChapter("book");}}>Book size</button><button type="button" className={styles.toolbarMenuAction} disabled={!ready||!printChapterPages.length} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");void printChapter("letter");}}>Full page (US Letter)</button></div>
         </details>
         <button type="button" className={styles.toolbarButton} title="Close preview" aria-label="Close preview" onClick={onClose}><Icon name="close" size={18}/></button>
       </div>
