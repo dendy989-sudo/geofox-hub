@@ -27,7 +27,7 @@ const ChangesSchema = z.object({
 type DocumentKind = "book" | "series";
 
 function libraryError(error: { code?: string } | null, message: string): never {
-  if (error?.code === "40001") {
+  if (error?.code === "40001" || error?.code === "PT409") {
     throw new HubError(409, "INKFOX_CONFLICT", "This library changed in another tab or device. Reload the saved library before writing over those changes.");
   }
   if (error?.code === "P0002") throw new HubError(404, "INKFOX_DOCUMENT_NOT_FOUND", "This book or series could not be found.");

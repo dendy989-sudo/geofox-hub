@@ -10,11 +10,11 @@
     },
     {
       "path": "/api/costs/cron",
-      "schedule": "*/5 * * * *"
+      "schedule": "0 * * * *"
     },
     {
       "path": "/api/alfred/operations/cron",
-      "schedule": "*/10 * * * *"
+      "schedule": "*/30 * * * *"
     }
   ]
 }

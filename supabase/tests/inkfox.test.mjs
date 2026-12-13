@@ -28,6 +28,7 @@ const inkfoxMigration = await readMigration("20261204161307_inkfox_private_writi
 const scopedMigration = await readMigration("20261204162515_inkfox_scoped_story_context.sql");
 await db.exec(inkfoxMigration);
 await db.exec(scopedMigration);
+await db.exec(await readMigration("20261213200508_inkfox_nonretryable_revision_conflicts.sql"));
 
 const actors = { owner: randomUUID(), otherOwner: randomUUID(), importOwner: randomUUID(), admin: randomUUID(), disabledOwner: randomUUID() };
 for (const [name, id] of Object.entries(actors)) {
@@ -103,12 +104,12 @@ await test("saving with a stale revision never overwrites a newer library, and r
     const stale = book("Conflicting", first.id);
     assert.equal(await save(actor, 0, patch({ books: [first] })), 1);
     assert.equal(await save(actor, 0, patch({ books: [first] })), 1);
-    await assert.rejects(() => save(actor, 0, patch({ books: [stale] })), code("40001"));
+    await assert.rejects(() => save(actor, 0, patch({ books: [stale] })), code("PT409"));
     assert.equal(await save(actor, 1, patch({ books: [second] })), 2);
     assert.equal(await save(actor, 1, patch({ books: [second] })), 2);
-    await assert.rejects(() => save(actor, 1, patch({ books: [stale] })), code("40001"));
-    await assert.rejects(() => save(actor, 0, patch({ books: [first] })), code("40001"));
-    await assert.rejects(() => document(actor, 1, "book", first.id), code("40001"));
+    await assert.rejects(() => save(actor, 1, patch({ books: [stale] })), code("PT409"));
+    await assert.rejects(() => save(actor, 0, patch({ books: [first] })), code("PT409"));
+    await assert.rejects(() => document(actor, 1, "book", first.id), code("PT409"));
     assert.deepEqual(await load(actor), { revision: 2, library: { books: [second], series: [] } });
   });
 });
@@ -156,7 +157,7 @@ await test("a stale reviewed import applies nothing and an approved bulk retry d
 
     const baseRevision = await save(actor, 0, patch({ books: [draft] }));
     const currentRevision = await save(actor, baseRevision, patch({ books: [updatedDraft] }));
-    await assert.rejects(() => save(actor, baseRevision, imported), code("40001"));
+    await assert.rejects(() => save(actor, baseRevision, imported), code("PT409"));
     assert.deepEqual(await manifest(actor), { revision: currentRevision, bookIds: [draft.id], seriesIds: [] });
 
     const appliedRevision = await save(actor, currentRevision, imported);
